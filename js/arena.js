@@ -10,7 +10,7 @@ const stageNames=["Забытый тракт","Болотная гряда","К�
 const colors={L:0x83a96e,R:0xb65f55,neutral:0x9b865d,gold:0xe4c66e,blue:0x8eb8d9};
 
 export class ArenaScene extends Phaser.Scene{
-  constructor(){super({key:"ArenaScene"});this.units=[];this.effects=[];this.zones=[];this.sparks=[];this.wave=0;this.nextWave=0;this.aiClock=0;this.towerClock=0;this.hudClock=0;this.bossClock=0;this.cursorClock=0;this.pointerWorld={x:500,y:0};this.cursorTarget=null;this.cursorLock=0;this.cursorStun=0;this.paused=false;this.speed=1;this.finished=false;}
+  constructor(){super({key:"ArenaScene"});this.units=[];this.effects=[];this.zones=[];this.sparks=[];this.wave=0;this.nextWave=0;this.aiClock=0;this.towerClock=0;this.hudClock=0;this.bossClock=0;this.cursorClock=0;this.cursorBossHits=[];this.pointerWorld={x:500,y:0};this.cursorTarget=null;this.cursorLock=0;this.cursorStun=0;this.paused=false;this.speed=1;this.finished=false;}
   init(data={}){this.session=data.session||window.__ASCENSION_SESSION__||{};}
   create(){
     this.parent=document.getElementById("game");
@@ -208,7 +208,8 @@ export class ArenaScene extends Phaser.Scene{
       if(h.retreat){h.targetId=null;continue;}
       const sideAllies=this.allies(h.side),alliedCreeps=sideAllies.filter(u=>["melee","ranged","fortified"].includes(u.type));
       const threats=this.enemies(h.side).filter(e=>e.type==="hero"&&dist(h,e)<C.AI.supportRange);
-      const hurtAlly=sideAllies.filter(a=>a.type==="hero"&&a.hp/a.maxHp<0.58&&dist(h,a)<230).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+      const hurtAlly=sideAllies.filter(a=>a.type==="hero"&&a.hp/a.maxHp<0.58&&dist(h,a)<230).sort((a,b)=>a.hp/a.maxHp-b.hp/a.maxHp)[0];
+      const attackingThreats=hurtAlly?threats.filter(e=>dist(e,hurtAlly)<125):[];
       this.useAbilities(h,hurtAlly,threats);
       let candidates=this.enemies(h.side).filter(e=>dist(h,e)<=C.AI.aggroRange);
       const structure=this.enemyStructure(h.side);
@@ -219,7 +220,7 @@ export class ArenaScene extends Phaser.Scene{
         if(neutral.awake||nearestEnemy>200)candidates.push(neutral);
       }
       if(structure&&dist(h,structure)<=C.AI.aggroRange)candidates.push(structure);
-      const selected=chooseTarget(h,candidates,{aggroRange:C.AI.aggroRange,alliedCreeps,allowNeutral:nearestEnemy>200,enemyDistance:nearestEnemy,allyUnderThreat:!!hurtAlly,threatenedAllyId:hurtAlly?.id,nearbyEnemyCount:candidates.filter(e=>e.side!==h.side).length});
+      const selected=chooseTarget(h,candidates,{aggroRange:C.AI.aggroRange,alliedCreeps,allowNeutral:nearestEnemy>200,enemyDistance:nearestEnemy,allyUnderThreat:attackingThreats.length>0,threatenedAllyId:hurtAlly?.id,threatenedEnemyIds:attackingThreats.map(e=>e.id),nearbyEnemyCount:candidates.filter(e=>e.side!==h.side).length});
       h.targetId=selected?.id||null;
     }
   }
@@ -352,7 +353,7 @@ export class ArenaScene extends Phaser.Scene{
       this.boss.castTimer=C.ARENA.castInterval;
       const targets=this.units.filter(u=>alive(u)&&u.side==="L"&&u.type==="hero");
       const center=targets.length?targets.reduce((s,u)=>s+u.x,0)/targets.length:500;
-      const zone={type:"cast",x:clamp(center,300,910),y:(Math.random()-.5)*50,r:C.ARENA.castRadius,t:C.ARENA.castDuration,dur:C.ARENA.castDuration,side:"R"};
+      const zone={type:"cast",x:clamp(center,0,980),y:targets.length?targets.reduce((s,u)=>s+u.y,0)/targets.length:0,r:C.ARENA.castRadius,t:C.ARENA.castDuration,dur:C.ARENA.castDuration,side:"R"};
       this.zones.push(zone);this.log("Босс заряжает удар — нажми на красную область!");
       playTone(155,.3,"sawtooth",.045);
     }
@@ -376,6 +377,13 @@ export class ArenaScene extends Phaser.Scene{
       const z=this.boss.cursorStrike;z.t-=dt;
       if(z.t<=0){const d=Math.hypot(this.pointerWorld.x-z.x,this.pointerWorld.y-z.y);if(d<z.r){this.cursorStun=C.ARENA.cursorStunDuration+(this.session.meta?.cursorControl||0)*.1;this.log("Курсор оглушён!");}this.boss.cursorStrike=null;}
     }
+  }
+  startTutorialBoss(){
+    if(this.boss)return;
+    if(this.enemyTower){this.enemyTower.alive=false;this.enemyTower.hp=0;this.enemyTower.g.setVisible(false);}
+    this.boss=this.addUnit({side:"R",type:"boss",x:965,y:0,hp:12000,maxHp:12000,damage:24,range:74,radius:38,attackCd:2.2,team:"enemy",label:"Учебный страж",shield:0});
+    this.boss.castTimer=2;this.boss.sparkTimer=5;this.boss.strikeTimer=8;
+    this.log("Учебный страж: попробуй прервать каст и уничтожить искру.");
   }
   spawnBoss(stage){
     const hp=C.PROGRESSION.bossHp[stage-1];
@@ -402,7 +410,13 @@ export class ArenaScene extends Phaser.Scene{
       this.cursorClock=Math.max(.08,C.ARENA.cursorCd/(1+(this.session.meta?.cursorSpeed||0)*.025));
       this.cursorTarget=target.id;
       const dmg=cursorDamage(target,this.session.meta?.cursorDamage||0);
-      this.damage({side:"L",type:"cursor",damage:dmg},target,dmg,true);
+      if(target.type==="boss"){
+        this.cursorBossHits=this.cursorBossHits.filter(hit=>this.elapsed-hit.t<1);
+        const used=this.cursorBossHits.reduce((sum,hit)=>sum+hit.damage,0);
+        dmg=Math.min(dmg,Math.max(0,C.ARENA.cursorBossDps-used));
+        if(dmg>0)this.cursorBossHits.push({t:this.elapsed,damage:dmg});
+      }
+      if(dmg>0)this.damage({side:"L",type:"cursor",damage:dmg},target,dmg,true);
     }else this.cursorClock=.08;
   }
   pointHit(p,u,pad=0){const q=this.iso(u.x,u.y);return Math.hypot(p.x-q.x,p.y-(q.y-12))<(u.radius*1.1+pad);}
