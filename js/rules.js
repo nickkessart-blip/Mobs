@@ -40,7 +40,7 @@ export function targetScore(hero,target,context={}){
   }
   if(role==="support" && context.allyUnderThreat) score+=C.AI.roleBonus.supportThreat;
   if(role==="mage" && (context.nearbyEnemyCount||0)>=2) score+=C.AI.roleBonus.mageCluster;
-  if(context.allyUnderThreat && target.targetId===context.threatenedAllyId) score+=C.AI.threatToAlly;
+  if(context.allyUnderThreat && ((context.threatenedEnemyIds||[]).includes(target.id) || target.targetId===context.threatenedAllyId)) score+=C.AI.threatToAlly;
   if(target.attackingStructure) score+=C.AI.threatToStructure;
   if(target.hp<=Math.max(1,hero.damage||0)*2) score+=C.AI.executeBonus;
   score-=d*C.AI.distancePenalty;
@@ -68,8 +68,8 @@ export function getWaveComposition(waveNumber){
 
 export function cursorDamage(target,upgradeLevel=0){
   const multiplier=1+Math.min(10,Math.max(0,upgradeLevel))*0.05;
-  if(target.type==="boss") return Math.min(C.ARENA.cursorBossCap*multiplier,C.ARENA.cursorBossDps*multiplier*C.ARENA.cursorCd);
-  if(target.type==="tower" || target.type==="throne") return Math.min(C.ARENA.cursorTowerCap*multiplier,Math.max(2,target.maxHp*0.008*multiplier));
+  if(target.type==="boss") return C.ARENA.cursorBossCap;
+  if(target.type==="tower" || target.type==="throne") return Math.min(C.ARENA.cursorTowerCap,Math.max(2,target.maxHp*0.008));
   return Math.max(C.ARENA.cursorMinDamage,Math.min(C.ARENA.cursorMaxDamage,target.maxHp*0.025*multiplier));
 }
 
