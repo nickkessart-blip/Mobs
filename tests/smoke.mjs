@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import fs from "node:fs/promises";
 import path from "node:path";
+import os from "node:os";
 
 const root=process.cwd();
 const port=4177;
@@ -49,11 +50,12 @@ async function testContext(context,label){
     const r=await canvas.boundingBox();
     await page.touchscreen.tap(Math.round(r.x+r.width*.5),Math.round(r.y+r.height*.5));
   }
-  await page.screenshot({path:path.join(root,"test-output",label+".png"),fullPage:true});
+  await page.screenshot({path:path.join(output,label+".png"),fullPage:true});
   await page.close();
 }
 try{
-  await fs.mkdir(path.join(root,"test-output"),{recursive:true});
+  const output=path.join(os.tmpdir(),"ascension-smoke");
+  await fs.mkdir(output,{recursive:true});
   await waitServer();
   browser=await chromium.launch({headless:true,args:["--disable-dev-shm-usage"]});
   await testContext(await browser.newContext({viewport:{width:1280,height:720}}),"desktop");
