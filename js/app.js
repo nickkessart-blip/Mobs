@@ -208,10 +208,12 @@ class AscensionApp{
     clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>el.classList.remove("show"),2600);
   }
   startTutorial(){
-    this.tutorialElapsed=0;this.resultHandled=false;
-    this.startArena({stage:1,team:["guard"],gold:35,tutorial:true,meta:{}});
+    this.tutorialElapsed=0;this.tutorialBossShown=false;this.tutorialActive=true;this.resultHandled=false;
+    this.run={stage:1,gold:260,completedStages:0,bossesKilled:0,wavesCleared:0,totalWaves:0,essenceEarned:0,heroItems:{}};
+    this.startArena({stage:1,team:["guard"],gold:260,tutorial:true,meta:{}});
   }
   startNewRun(){
+    this.tutorialActive=false;
     this.run={stage:1,gold:C.ECONOMY.startGold+(this.save.meta.startingGold||0)*25,completedStages:0,bossesKilled:0,wavesCleared:0,totalWaves:0,essenceEarned:0,heroItems:{}};
     this.persist();this.startArena({stage:1});
   }
@@ -220,14 +222,17 @@ class AscensionApp{
     $("hubView").classList.remove("active");$("arenaView").classList.add("active");$("shopPanel").hidden=true;$("arenaModal").hidden=true;
     const stage=options.stage||this.run?.stage||1;
     const session={
-      stage,team:options.team||this.save.team,meta:this.save.meta,
+      stage,team:options.team||this.save.team,meta:this.save.meta,heroPerks:this.save.heroPerks,
       tutorial:!!options.tutorial,gold:options.gold??this.run?.gold??C.ECONOMY.startGold,
       waveOffset:this.run?.totalWaves||0,heroItems:this.run?.heroItems||{}
     };
     window.__ASCENSION_SESSION__=session;
     if(!this.arenaGame){
+      const box=$("game").getBoundingClientRect();
+      const ratio=box.width>100&&box.height>100?box.width/box.height:1280/720;
+      const designHeight=ratio>1.82?Math.max(390,Math.min(720,Math.round(1280/ratio))):720;
       this.arenaGame=new Phaser.Game({
-        type:Phaser.CANVAS,width:1280,height:720,parent:"game",
+        type:Phaser.CANVAS,width:1280,height:designHeight,parent:"game",
         backgroundColor:"#0d160f",pixelArt:true,antialias:false,roundPixels:true,
         scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
         render:{pixelArt:true,antialias:false,roundPixels:true},
@@ -248,16 +253,17 @@ class AscensionApp{
     $("waveLabel").textContent="Волна 0/"+scene.waveLimit;
     $("objectiveLabel").textContent="Сначала башня · затем босс";
     $("cursorStatus").textContent=scene.session.tutorial?"Обучение: каснись врага":"Коснись врага или наведи курсор";
-    $("battleHint").textContent="Герои управляются автоматически. Нажатия нужны только для курсора и магазина.";
+    $("battleHint").textContent=scene.session.tutorial?"Шаг 1/4: наблюдай — герой сам ищет цель и сражается.":"Герои управляются автоматически. Нажатия нужны только для курсора и магазина.";
     $("pauseToggle").textContent="Пауза";$("speedToggle").textContent="Скорость ×1";
   }
   onArenaEvent(type,value){
     if(type==="gold"){
       if(!this.run)this.run={stage:1,gold:0,completedStages:0,bossesKilled:0,wavesCleared:0,essenceEarned:0};
-      this.run.gold=(this.run.gold||0)+value;
+      const earned=this.tutorialActive?value:Math.round(value*(1+(this.save.meta.goldGain||0)*.05));
+      this.run.gold=(this.run.gold||0)+earned;
       if(this.arenaScene)this.arenaScene.session.gold=this.run.gold;
       $("goldCount").textContent=this.run.gold;
-      this.persist();
+      if(!this.tutorialActive)this.persist();
     }
   }
   getRunState(){return this.run||{gold:0};}
@@ -276,14 +282,19 @@ class AscensionApp{
     $("objectiveLabel").textContent=scene.boss&&scene.boss.alive?"Победите босса":"Уничтожьте вражескую башню";
   }
   tutorialTick(dt){
-    if(!window.__ASCENSION_SESSION__?.tutorial||this.resultHandled)return;
+    if(!this.tutorialActive||this.resultHandled)return;
     this.tutorialElapsed+=dt;
-    if(this.tutorialElapsed>46){
-      this.onArenaLose({stage:1,waves:1,boss:false,tutorial:true});
+    if(this.tutorialElapsed>5&&this.tutorialElapsed<=14)$("battleHint").textContent="Шаг 2/4: наведи курсор на врага. На телефоне коснись цели — автоудары идут по таймеру.";
+    if(this.tutorialElapsed>14&&this.tutorialElapsed<=25)$("battleHint").textContent="Шаг 3/4: открой магазин и купи предмет для Стража. Это твои 260 учебных золотых.";
+    if(this.tutorialElapsed>25&&!this.tutorialBossShown){
+      this.tutorialBossShown=true;this.arenaScene?.startTutorialBoss();
+      $("battleHint").textContent="Шаг 4/4: нажми на красную область каста и уничтожь золотую искру.";
     }
+    if(this.tutorialElapsed>46)this.onArenaLose({stage:1,waves:1,boss:false,tutorial:true});
   }
   onArenaWin(result){
     if(this.resultHandled)return;this.resultHandled=true;
+    if(this.tutorialActive){this.onArenaLose({stage:1,waves:1,boss:false,tutorial:true});return;}
     const stage=result.stage||this.run?.stage||1;
     if(this.run){this.run.completedStages++;this.run.bossesKilled++;this.run.wavesCleared+=result.waves||0;this.run.totalWaves=(this.run.totalWaves||0)+(result.waves||0);}
     this.save.essence+=C.ECONOMY.stageEssence+C.ECONOMY.bossEssence;
@@ -300,8 +311,8 @@ class AscensionApp{
   }
   onArenaLose(result){
     if(this.resultHandled)return;this.resultHandled=true;
-    if(result.tutorial){
-      this.save.tutorialDone=true;this.save.essence+=C.ECONOMY.tutorialEssence;
+    if(result.tutorial||this.tutorialActive){
+      this.tutorialActive=false;this.save.tutorialDone=true;this.save.essence+=C.ECONOMY.tutorialEssence;
       this.run=null;this.persist();this.updateTop();
       if(this.arenaScene)this.arenaScene.setPaused(true);
       this.showArenaModal("ОБУЧЕНИЕ ЗАВЕРШЕНО","Это поражение было частью обучения. Ты получил стартовые 60 Эссенции. Теперь можно собрать команду и попробовать пройти первый престиж.","В хаб","back-hub");
@@ -320,7 +331,7 @@ class AscensionApp{
   }
   handleModalAction(action){
     if(action==="continue-stage"){this.startArena({stage:this.run?.stage||2});return;}
-    if(action==="back-hub"){if(this.arenaGame)this.arenaGame.scene.stop("ArenaScene");this.arenaScene=null;$("arenaModal").hidden=true;this.renderHub();return;}
+    if(action==="back-hub"){if(this.arenaGame)this.arenaGame.scene.stop("ArenaScene");this.arenaScene=null;this.tutorialActive=false;$("arenaModal").hidden=true;this.renderHub();return;}
     if(action==="resume"){if(this.arenaScene)this.arenaScene.setPaused(false);$("arenaModal").hidden=true;return;}
     if(action==="retire-run"){this.onArenaLose({stage:this.run?.stage||1,waves:this.arenaScene?.wave||0});return;}
   }
@@ -357,7 +368,7 @@ class AscensionApp{
     if(hero.items?.includes(item.key)){this.toast("Этот предмет уже куплен.");return;}
     if((hero.items?.length||0)>=3){this.toast("У героя заполнен инвентарь.");return;}
     this.run.gold-=item.cost;this.run.heroItems ||= {};this.run.heroItems[this.selectedShopHero] ||= [];this.run.heroItems[this.selectedShopHero].push(item.key);this.arenaScene.applyItemToHero(hero,item);
-    this.persist();this.updateTop();this.renderShop();this.refreshBattleUI();
+    if(!this.tutorialActive)this.persist();this.updateTop();this.renderShop();this.refreshBattleUI();
     this.toast(item.name+" куплен для "+hero.label+".");
   }
 }
