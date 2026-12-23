@@ -593,7 +593,7 @@ export class ArenaScene extends Phaser.Scene{
     }else if(u.type==="throne"){
       g.fillStyle(0x554a36);g.fillRect(p.x-22,p.y-56,44,55);g.fillStyle(0x9e844f);g.fillRect(p.x-28,p.y-64,56,11);g.fillStyle(0x7dc7cf);g.fillRect(p.x-6,p.y-80,12,19);
     }else{
-      g.fillStyle(0x432d3b);g.fillPoints([{x:p.x,y:p.y-83},{x:p.x+30,p.y-57},{x:p.x+25,p.y-9},{x:p.x-25,p.y-9},{x:p.x-30,p.y-57}],true);
+      g.fillStyle(0x432d3b);g.fillPoints([{x:p.x,y:p.y-83},{x:p.x+30,y:p.y-57},{x:p.x+25,y:p.y-9},{x:p.x-25,y:p.y-9},{x:p.x-30,y:p.y-57}],true);
       g.fillStyle(0x9b3b4a);g.fillRect(p.x-20,p.y-58,40,47);g.fillStyle(0xe4b178);g.fillRect(p.x-11,p.y-75,22,17);
       g.fillStyle(0xe35b54);g.fillRect(p.x-8,p.y-70,5,4);g.fillRect(p.x+3,p.y-70,5,4);
       g.fillStyle(0x3a1c29);g.fillPoints([{x:p.x-10,y:p.y-78},{x:p.x-26,y:p.y-100},{x:p.x-5,y:p.y-83}],true);g.fillPoints([{x:p.x+10,y:p.y-78},{x:p.x+26,y:p.y-100},{x:p.x+5,y:p.y-83}],true);
