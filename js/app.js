@@ -136,6 +136,7 @@ class AscensionApp{
     const g=this.save.gacha[this.save.activeBanner];
     const discount=Math.max(0,10-(g.pulls||0));
     const rate= Math.max(.8,1-(this.save.meta.portalSpeed||0)*.02);
+    if(count===10&&(g.pulls||0)===0)return Math.ceil(450*rate);
     let cost=0;
     for(let i=0;i<count;i++)cost+=i<discount?50:100;
     return Math.ceil(cost*rate);
@@ -313,8 +314,7 @@ class AscensionApp{
     if(!this.arenaScene||this.resultHandled)return;
     $("shopPanel").hidden=!open;
     if(open){this.arenaScene.setPaused(true);this.renderShop();}
-    else if(!$("arenaModal").hidden===false)this.arenaScene.setPaused(false);
-    else this.arenaScene.setPaused(false);
+    else if($("arenaModal").hidden)this.arenaScene.setPaused(false);
   }
   renderShop(){
     const hs=(this.arenaScene?.session.team||this.save.team).map(k=>getHero(k)).filter(Boolean);
