@@ -9,7 +9,7 @@ const freshSave=()=>({
   version:1,essence:0,dust:0,owned:["guard","spear","archer","healer","bomber"],
   team:["guard","archer","healer"],meta:{},activeBanner:"standard",
   gacha:{standard:{pity:0,guaranteedFeatured:false,pulls:0,last:[]},seasonal:{pity:0,guaranteedFeatured:false,pulls:0,last:[]}},
-  tutorialDone:false,prestiges:0,lastSeen:Date.now(),run:null
+  tutorialDone:false,prestiges:0,lastSeen:Date.now(),run:null,heroPerks:{}
 });
 function loadSave(){
   try{
@@ -23,7 +23,7 @@ function loadSave(){
 class AscensionApp{
   constructor(){
     this.save=loadSave();this.run=this.save.run||null;this.activeTab="run";this.arenaGame=null;this.arenaScene=null;
-    this.selectedShopHero=this.save.team[0]||"guard";this.tutorialElapsed=0;this.resultHandled=false;this.pullResults=[];
+    this.selectedShopHero=this.save.team[0]||"guard";this.tutorialElapsed=0;this.tutorialBossShown=false;this.tutorialActive=false;this.resultHandled=false;this.pullResults=[];
     this.awardOffline();this.bindUI();this.renderHub();this.updateTop();
     window.AscensionApp=this;
     window.__GAME_READY__=true;
@@ -37,7 +37,7 @@ class AscensionApp{
     this.save.lastSeen=Date.now();
   }
   persist(){
-    this.save.run=this.run;this.save.lastSeen=Date.now();
+    this.save.run=this.tutorialActive?null:this.run;this.save.lastSeen=Date.now();
     try{localStorage.setItem(SAVE_KEY,JSON.stringify(this.save));}catch(error){this.toast("Не удалось сохранить прогресс в этом браузере.");}
   }
   bindUI(){
@@ -51,6 +51,8 @@ class AscensionApp{
       if(action==="select-banner"){this.save.activeBanner=btn.dataset.banner;this.persist();this.renderHub();}
       if(action==="pull-one")this.pull(1);
       if(action==="pull-ten")this.pull(10);
+      if(action==="reroll-banner")this.rerollBanner();
+      if(action==="buy-hero-perk")this.buyHeroPerk(btn.dataset.hero);
       if(action==="buy-meta")this.buyMeta(btn.dataset.key);
       if(action==="show-all-heroes"){this.activeTab="codex";this.renderHub();}
     });
@@ -126,7 +128,7 @@ class AscensionApp{
   }
   renderPortalTab(){
     const key=this.save.activeBanner||"standard",banner=C.GACHA.banners[key],g=this.save.gacha[key];
-    const featured=getHero(banner.featured);
+    const featured=getHero(g.customFeatured||banner.featured);
     const discount=Math.max(0,10-(g.pulls||0));
     const priceOne=this.pullCost(1),priceTen=this.pullCost(10);
     const last=(g.last||[]).slice(0,10);
@@ -147,12 +149,12 @@ class AscensionApp{
     this.save.essence-=cost;
     const results=[];
     for(let i=0;i<count;i++){
-      const banner=C.GACHA.banners[key];
-      const roll=rollGacha({pity:g.pity,guaranteedFeatured:g.guaranteedFeatured,featuredKey:banner.featured});
+      const banner=C.GACHA.banners[key],featuredKey=g.customFeatured||banner.featured;
+      const roll=rollGacha({pity:g.pity,guaranteedFeatured:g.guaranteedFeatured,featuredKey});
       g.pity=roll.pity;g.guaranteedFeatured=roll.guaranteedFeatured;g.pulls++;
       const pool=C.HEROES.filter(h=>h.rarity===roll.rarity && h.rarity!=="free");
       let hero;
-      if(roll.isFeatured)hero=getHero(banner.featured);
+      if(roll.isFeatured)hero=getHero(featuredKey);
       if(!hero&&pool.length)hero=getHero(pool[Math.floor(Math.random()*pool.length)].key);
       if(!hero){const fallback=C.HEROES.filter(h=>h.rarity!=="free");hero=getHero(fallback[Math.floor(Math.random()*fallback.length)].key);}
       const duplicate=this.save.owned.includes(hero.key),dust=duplicate?(C.GACHA.dust[hero.rarity]||10):0;
@@ -167,6 +169,22 @@ class AscensionApp{
   renderMetaTab(){
     const groups=[["base","БАЗА","Экономика и строения"],["heroes","ГЕРОИ","Сила и роли"],["cursor","КУРСОР","Активный контроль"]];
     return '<div class="eyebrow">МЕТА-ПРОГРЕСС</div><h1>ТРИ ИСТОЧНИКА СИЛЫ</h1><p class="lead">База улучшает экономику и защиту, герои — свои боевые параметры, курсор — активное вмешательство. Эффекты не умножаются бесконтрольно друг на друга.</p><div class="meta-grid">'+groups.map(group=>'<section class="meta-tree"><div class="eyebrow">'+group[1]+'</div><h2>'+group[2]+'</h2>'+C.META.filter(m=>m.tree===group[0]).map(m=>{const level=this.save.meta[m.key]||0,cost=upgradeCost(m.baseCost,level);return '<div class="meta-upgrade"><b>'+esc(m.name)+'</b><p>'+esc(m.desc)+'</p><div class="upgrade-foot"><span>Уровень '+level+'/'+m.max+' · '+(level>=m.max?"MAX":cost+" ✧")+'</span><button class="secondary-button" data-action="buy-meta" data-key="'+m.key+'" '+(level>=m.max||this.save.essence<cost?"disabled":"")+'>Улучшить</button></div></div>';}).join("")+'</section>').join("")+'</div>';
+  }
+  buyHeroPerk(heroKey){
+    const hero=getHero(heroKey);if(!hero)return;
+    const level=this.save.heroPerks?.[heroKey]||0,cost=(level+1)*60;
+    if(level>=3||this.save.dust<cost){this.toast("Недостаточно пыли или достигнут предел.");return;}
+    this.save.dust-=cost;this.save.heroPerks ||= {};this.save.heroPerks[heroKey]=level+1;
+    this.persist();this.renderHub();this.toast("Знак пробуждён: "+hero.name+".");
+  }
+  rerollBanner(){
+    const key=this.save.activeBanner,g=this.save.gacha[key],cost=40;
+    if(this.save.dust<cost){this.toast("Нужно 40 пыли для смены фокуса.");return;}
+    const current=g.customFeatured||C.GACHA.banners[key].featured;
+    const pool=C.HEROES.filter(h=>["rare","epic","legendary"].includes(h.rarity)&&h.key!==current);
+    if(!pool.length){this.toast("Нет героев для смены фокуса.");return;}
+    const next=pool[Math.floor(Math.random()*pool.length)];
+    this.save.dust-=cost;g.customFeatured=next.key;this.persist();this.renderHub();this.toast("Фокус портала изменён: "+next.name+".");
   }
   buyMeta(key){
     const def=C.META.find(m=>m.key===key);if(!def)return;
