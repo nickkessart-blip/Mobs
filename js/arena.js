@@ -105,8 +105,9 @@ export class ArenaScene extends Phaser.Scene{
     const role=C.ROLE_STATS[def.role]||C.ROLE_STATS.fighter;
     const fallback=def.rarity==="free"?def:role;
     const meta=this.session.meta||{};
-    const hpFactor=1+(meta.heroHealth||0)*.04+(def.role==="tank"?(meta.tankRole||0)*.03:0);
-    const damageFactor=1+(meta.heroDamage||0)*.03+(def.role==="carry"?(meta.carryRole||0)*.03:0);
+    const personal=(this.session.heroPerks?.[def.key]||0)*.05;
+    const hpFactor=(1+(meta.heroHealth||0)*.04+(def.role==="tank"?(meta.tankRole||0)*.03:0))*(1+personal);
+    const damageFactor=(1+(meta.heroDamage||0)*.03+(def.role==="carry"?(meta.carryRole||0)*.03:0))*(1+personal);
     return {role:def.role,hp:Math.round(fallback.hp*hpFactor),maxHp:Math.round(fallback.hp*hpFactor),damage:fallback.damage*damageFactor,range:fallback.range,speed:fallback.speed,attackCd:fallback.attackCd,color:Phaser.Display.Color.HexStringToColor(def.color).color,healPower:1+(def.role==="support"?(meta.supportRole||0)*.03:0)};
   }
   spawnEnemyHeroes(){
