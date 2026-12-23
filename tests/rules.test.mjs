@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import {CONFIG as C} from "../js/config.js";
+import {chooseTarget,shouldRetreat,getWaveComposition,cursorDamage,rollGacha,stageReward,upgradeCost,targetScore,canFarmNeutral} from "../js/rules.js";
+
+const hero={id:"h1",role:"carry",side:"L",x:100,y:0,hp:100,maxHp:100,damage:20};
+const threatened={id:"e1",type:"hero",side:"R",x:120,y:0,hp:200,maxHp:200,targetId:"h2",alive:true};
+const fortified={id:"e2",type:"fortified",side:"R",x:130,y:0,hp:300,maxHp:300,alive:true};
+assert.equal(shouldRetreat({hp:29,maxHp:100,retreat:false}),true,"retreat below 30%");
+assert.equal(shouldRetreat({hp:64,maxHp:100,retreat:true}),true,"keep retreating at 64%");
+assert.equal(shouldRetreat({hp:66,maxHp:100,retreat:true}),false,"resume above 65%");
+assert.equal(shouldRetreat({hp:30,maxHp:100,retreat:false}),false,"30% is not below threshold");
+
+assert.deepEqual(getWaveComposition(1),{melee:3,ranged:1,fortified:0,total:4});
+assert.deepEqual(getWaveComposition(4),{melee:3,ranged:1,fortified:1,total:5});
+assert.equal(getWaveComposition(8).fortified,1,"every fourth wave has a fortified minion");
+
+const selected=chooseTarget(hero,[fortified,threatened],{aggroRange:260});
+assert.equal(selected,threatened,"carry should prefer nearby enemy hero if target weights are higher");
+const tank={...hero,role:"tank"};
+assert.ok(targetScore(tank,threatened,{aggroRange:260})>targetScore(tank,fortified,{aggroRange:260})-10);
+
+const tower={id:"t",type:"tower",side:"R",x:900,y:0,hp:800,maxHp:800,alive:true};
+assert.equal(targetScore(hero,tower,{aggroRange:1000,alliedCreeps:[]}),-Infinity,"tower must not be attacked without wave support");
+assert.ok(Number.isFinite(targetScore(hero,tower,{aggroRange:1000,alliedCreeps:[{alive:true,x:850,y:0}]})));
+
+const boss={type:"boss",maxHp:10000};
+assert.ok(cursorDamage(boss,0)<=C.ARENA.cursorBossDps*C.ARENA.cursorCd,"boss cursor damage respects DPS cap");
+assert.ok(cursorDamage(boss,0)<=C.ARENA.cursorBossCap);
+const creep={type:"melee",maxHp:100};
+assert.equal(cursorDamage(creep,0),C.ARENA.cursorMinDamage>2.5?C.ARENA.cursorMinDamage:2.5);
+
+const pity=rollGacha({pity:79,random:()=>0,featuredKey:"viy"});
+assert.ok(["rare","epic","legendary"].includes(pity.rarity),"80th pull must guarantee Rare+");
+assert.equal(pity.pity,0);
+const guaranteed=rollGacha({pity:79,guaranteedFeatured:true,random:()=>0,featuredKey:"mara"});
+assert.equal(guaranteed.isFeatured,true,"lost 50/50 must guarantee next featured");
+assert.equal(guaranteed.featuredKey,"mara");
+
+assert.equal(stageReward({completedStages:2,bossesKilled:1,wavesCleared:3}),2*100+50+3*12);
+assert.equal(upgradeCost(40,0),40);
+assert.equal(upgradeCost(40,1),60);
+assert.equal(upgradeCost(40,2),90);
+
+const neutral={alive:true,x:340,y:112};
+assert.equal(canFarmNeutral({hero:{x:340,y:80},neutral,enemyDistance:300,nextWaveIn:9,combat:false}),true);
+assert.equal(canFarmNeutral({hero:{x:340,y:80},neutral,enemyDistance:100,nextWaveIn:9,combat:false}),false);
+assert.equal(canFarmNeutral({hero:{x:340,y:80},neutral,enemyDistance:300,nextWaveIn:2,combat:false}),false);
+
+console.log("ASCENSION rules: PASS — 20 deterministic checks");
