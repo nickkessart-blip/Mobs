@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#10170f">
+  <meta name="description" content="ASCENSION — изометрическая pixel-art auto-battler MOBA">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./css/style.css">
+  <title>ASCENSION — Первый престиж</title>
+</head>
+<body>
+  <div id="app">
+    <header id="topbar" class="topbar">
+      <div class="brand"><span class="brand-mark">✦</span><span>ASCENSION</span><small>ПРЕСТИЖ I</small></div>
+      <div class="resources">
+        <span class="resource essence">✧ <b id="essenceCount">0</b></span>
+        <span class="resource dust">◆ <b id="dustCount">0</b></span>
+        <span class="resource prestige" id="prestigeLabel">Этап 0/4</span>
+      </div>
+    </header>
+    <main id="hubView" class="view active">
+      <nav class="tabs" aria-label="Навигация хаба">
+        <button class="tab active" data-tab="run">Забег</button>
+        <button class="tab" data-tab="team">Команда</button>
+        <button class="tab" data-tab="portal">Портал</button>
+        <button class="tab" data-tab="meta">Мета</button>
+        <button class="tab" data-tab="codex">Архив</button>
+      </nav>
+      <section id="hubContent" class="hub-content"></section>
+      <div id="hubToast" class="toast" aria-live="polite"></div>
+    </main>
+    <main id="arenaView" class="view arena-view">
+      <div class="arena-top">
+        <div><strong id="stageTitle">Этап I</strong><span id="waveLabel">Волна 0/3</span></div>
+        <div class="objective" id="objectiveLabel">Уничтожьте башню и босса</div>
+        <div class="arena-resources">Золото <b id="goldCount">60</b></div>
+        <button id="leaveArena" class="icon-button" aria-label="Пауза и выход">Ⅱ</button>
+      </div>
+      <div class="arena-layout">
+        <div id="game" class="game-canvas" aria-label="Изометрическая арена"></div>
+        <aside id="battleSide" class="battle-side">
+          <div class="side-title">ОТРЯД</div>
+          <div id="battleHeroes" class="battle-heroes"></div>
+          <div class="side-hint" id="battleHint">Коснись врага, чтобы выбрать цель курсора.</div>
+          <button id="openShop" class="primary-button wide">Магазин предметов</button>
+          <div id="battleLog" class="battle-log">Герои действуют автоматически.</div>
+        </aside>
+      </div>
+      <div class="arena-bottom">
+        <div class="cursor-help"><span class="cursor-glyph">◎</span><span id="cursorStatus">Курсор готов</span></div>
+        <div class="bottom-actions">
+          <button id="shopQuick" class="secondary-button">Предметы</button>
+          <button id="speedToggle" class="secondary-button">Скорость ×1</button>
+          <button id="pauseToggle" class="secondary-button">Пауза</button>
+        </div>
+      </div>
+      <section id="shopPanel" class="shop-panel" hidden>
+        <div class="panel-heading"><div><small>РУЧНАЯ ПОКУПКА</small><h2>Магазин</h2></div><button id="closeShop" class="icon-button" aria-label="Закрыть магазин">×</button></div>
+        <div id="shopHeroTabs" class="shop-hero-tabs"></div>
+        <div id="shopItems" class="shop-items"></div>
+      </section>
+      <div id="arenaModal" class="modal-layer" hidden></div>
+    </main>
+  </div>
+  <div id="rotateNotice" class="rotate-notice">
+    <div class="rotate-symbol">▱ ↻ ▰</div><h2>Поверни устройство</h2><p>ASCENSION удобнее играть горизонтально.</p>
+  </div>
+  <script src="./vendor/phaser/phaser.min.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
