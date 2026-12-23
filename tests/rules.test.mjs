@@ -24,7 +24,8 @@ assert.equal(targetScore(hero,tower,{aggroRange:1000,alliedCreeps:[]}),-Infinity
 assert.ok(Number.isFinite(targetScore(hero,tower,{aggroRange:1000,alliedCreeps:[{alive:true,x:850,y:0}]})));
 
 const boss={type:"boss",maxHp:10000};
-assert.ok(cursorDamage(boss,0)<=C.ARENA.cursorBossDps*C.ARENA.cursorCd,"boss cursor damage respects DPS cap");
+assert.equal(cursorDamage(boss,0),C.ARENA.cursorBossCap,"boss per-hit cap is fixed");
+assert.equal(cursorDamage(boss,10),C.ARENA.cursorBossCap,"cursor meta cannot increase boss per-hit cap");
 assert.ok(cursorDamage(boss,0)<=C.ARENA.cursorBossCap);
 const creep={type:"melee",maxHp:100};
 assert.equal(cursorDamage(creep,0),C.ARENA.cursorMinDamage>2.5?C.ARENA.cursorMinDamage:2.5);
