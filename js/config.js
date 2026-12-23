@@ -103,11 +103,11 @@ export const CONFIG = {
   GACHA: {
     singleCost:100, tenCost:900, firstTenDiscount:0.5,
     rarePlusBase:0.05, softPityStart:70, hardPity:80,
-    softPityStep:0.15, dust:{common:10,rare:25,epic:60,legendary:120},
+    softPityStep:0.02, dust:{common:10,rare:25,epic:60,legendary:120},
     rarityWeights:{legendary:0.02,epic:0.18,rare:0.80},
     banners:{
       standard:{name:"Стандартный портал",featured:"viy",type:"standard"},
-      seasonal:{name:"Зов Нави",featured:"chernobog",type:"seasonal"}
+      seasonal:{name:"Зов Нави",featured:"mara",type:"seasonal"}
     }
   },
   META: [
