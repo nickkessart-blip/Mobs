@@ -124,7 +124,7 @@ export const CONFIG = {
     {key:"cursorSpeed",tree:"cursor",name:"Быстрый отклик",desc:"-2.5% интервала автоудара за уровень",baseCost:45,max:10},
     {key:"cursorControl",tree:"cursor",name:"Железная воля",desc:"+0.1 с к оглушению курсора от босса за уровень",baseCost:50,max:8}
   ],
-  ENEMY_HEROES: ["volkh","mara","domovoi","upyr","morozko","vedma","viy","sirin"]
+  ENEMY_HEROES: ["volkh","mara","domovoi","upyr","morozko","vedma","viy","sirin","rusalka","kościej","perun","zhar"]
 };
 
 export function getHero(key){
