@@ -11,7 +11,7 @@ const colors={L:0x83a96e,R:0xb65f55,neutral:0x9b865d,gold:0xe4c66e,blue:0x8eb8d9
 
 export class ArenaScene extends Phaser.Scene{
   constructor(){super({key:"ArenaScene"});this.units=[];this.effects=[];this.zones=[];this.sparks=[];this.wave=0;this.nextWave=0;this.aiClock=0;this.towerClock=0;this.hudClock=0;this.bossClock=0;this.cursorClock=0;this.pointerWorld={x:500,y:0};this.cursorTarget=null;this.cursorLock=0;this.cursorStun=0;this.paused=false;this.speed=1;this.finished=false;}
-  init(data){this.session=data.session||window.__ASCENSION_SESSION__||{};}
+  init(data={}){this.session=data.session||window.__ASCENSION_SESSION__||{};}
   create(){
     this.parent=document.getElementById("game");
     this.W=1280;this.H=720;
@@ -83,8 +83,15 @@ export class ArenaScene extends Phaser.Scene{
   }
   spawnHeroes(){
     const team=this.session.team||["guard","archer","healer"],side="L";
+    const synergies=C.SYNERGIES.filter(s=>s.heroes.every(key=>team.includes(key)));
     team.slice(0,3).forEach((key,i)=>{
       const def=this.getDefinition(key),p=this.getStats(def);
+      for(const synergy of synergies){
+        if(!synergy.heroes.includes(key))continue;
+        if(synergy.type==="hp"){p.hp=Math.round(p.hp*(1+synergy.value));p.maxHp=p.hp;}
+        if(synergy.type==="speed")p.attackCd/=1+synergy.value;
+        if(synergy.type==="aoe")p.aoePower=1+synergy.value;
+      }
       const h=this.addUnit({...p,side,type:"hero",heroKey:key,role:def.role,x:145+i*34,y:(i-1)*25,team:"player",label:def.name,regen:2.2,range:p.range,attackCd:p.attackCd});
       h.abilities={q:def.q,w:def.w};h.aiThink=0;
     });
@@ -93,7 +100,10 @@ export class ArenaScene extends Phaser.Scene{
   getStats(def){
     const role=C.ROLE_STATS[def.role]||C.ROLE_STATS.fighter;
     const fallback=def.rarity==="free"?def:role;
-    return {role:def.role,hp:fallback.hp,maxHp:fallback.hp,damage:fallback.damage,range:fallback.range,speed:fallback.speed,attackCd:fallback.attackCd,color:Phaser.Display.Color.HexStringToColor(def.color).color};
+    const meta=this.session.meta||{};
+    const hpFactor=1+(meta.heroHealth||0)*.04+(def.role==="tank"?(meta.tankRole||0)*.03:0);
+    const damageFactor=1+(meta.heroDamage||0)*.03+(def.role==="carry"?(meta.carryRole||0)*.03:0);
+    return {role:def.role,hp:Math.round(fallback.hp*hpFactor),maxHp:Math.round(fallback.hp*hpFactor),damage:fallback.damage*damageFactor,range:fallback.range,speed:fallback.speed,attackCd:fallback.attackCd,color:Phaser.Display.Color.HexStringToColor(def.color).color,healPower:1+(def.role==="support"?(meta.supportRole||0)*.03:0)};
   }
   spawnEnemyHeroes(){
     const stage=this.session.stage||1,count=C.PROGRESSION.enemyHeroWaves[stage-1]||2;
@@ -216,17 +226,17 @@ export class ArenaScene extends Phaser.Scene{
     const key=h.heroKey,spell=h.abilities||{};
     const enemies=this.enemies(h.side);
     if(spell.q==="shield"&&h.abilityQ<=0&&threats.length){h.damageReduction=0.3;h.shieldTimer=3;h.abilityQ=10;this.floatText(h,"ЩИТ",0x9dc4ff);playTone(360,.08,"triangle",.02);}
-    else if(spell.q==="heal"&&h.abilityQ<=0&&hurtAlly){this.heal(hurtAlly,58);h.abilityQ=5;this.floatText(h,"ИСЦЕЛЕНИЕ",0x9df0a3);}
+    else if(spell.q==="heal"&&h.abilityQ<=0&&hurtAlly){this.heal(hurtAlly,58*(h.healPower||1)*(h.spellPower||1));h.abilityQ=5;this.floatText(h,"ИСЦЕЛЕНИЕ",0x9df0a3);}
     else if(spell.q==="bless"&&h.abilityQ<=0&&hurtAlly){hurtAlly.bless=4;h.abilityQ=11;this.floatText(hurtAlly,"БЛАГОСЛОВЕНИЕ",0xd8d39c);}
     else if(spell.q==="volley"&&h.abilityQ<=0&&enemies.filter(e=>dist(h,e)<h.range+45).length>=2){
       const ts=enemies.filter(e=>dist(h,e)<h.range+45).sort((a,b)=>dist(h,a)-dist(h,b)).slice(0,3);
-      ts.forEach(t=>this.damage(h,t,h.damage*.72));h.abilityQ=7;this.floatText(h,"ЗАЛП",0xb7e6a3);
+      ts.forEach(t=>this.damage(h,t,h.damage*.72*(h.spellPower||1)));h.abilityQ=7;this.floatText(h,"ЗАЛП",0xb7e6a3);
     }else if(spell.q==="pierce"&&h.abilityQ<=0){
       const ts=enemies.filter(e=>e.side!== "N"&&Math.abs(e.x-h.x)<125&&Math.abs(e.y-h.y)<50).slice(0,4);
-      if(ts.length){ts.forEach(t=>this.damage(h,t,h.damage*1.35));h.abilityQ=6;this.floatText(h,"ПРОКОЛ",0xe7bd83);}
+      if(ts.length){ts.forEach(t=>this.damage(h,t,h.damage*1.35*(h.spellPower||1)));h.abilityQ=6;this.floatText(h,"ПРОКОЛ",0xe7bd83);}
     }else if((spell.q==="bomb"||spell.q==="poison")&&h.abilityQ<=0){
       const t=enemies.filter(e=>dist(h,e)<h.range+30).sort((a,b)=>dist(h,a)-dist(h,b))[0];
-      if(t){this.areaDamage(h,t,100,h.damage*1.65,spell.q);h.abilityQ=8;this.floatText(h,spell.q==="bomb"?"БОМБА":"ОТРАВА",0xd4a1d9);}
+      if(t){this.areaDamage(h,t,100,h.damage*1.65*(h.spellPower||1)*(h.aoePower||1),spell.q);h.abilityQ=8;this.floatText(h,spell.q==="bomb"?"БОМБА":"ОТРАВА",0xd4a1d9);}
     }else if(spell.q==="dash"&&h.abilityQ<=0&&threats.length){h.x+=SIDE_DIR[h.side]*42;h.abilityQ=9;this.floatText(h,"РЫВОК",0xe1bb88);}
     if(spell.w==="bless"&&h.abilityW<=0&&hurtAlly){hurtAlly.bless=4;h.abilityW=11;this.floatText(hurtAlly,"БЛАГОСЛОВЕНИЕ",0xd8d39c);}
     else if(spell.w==="taunt"&&h.abilityW<=0&&threats.length>=1){threats.forEach(t=>{t.forcedTarget=h.id;t.forcedTimer=1.5;});h.abilityW=12;this.floatText(h,"НАСМЕШКА",0xe7a49d);}
@@ -258,7 +268,7 @@ export class ArenaScene extends Phaser.Scene{
       if(u.awake&&!intruder&&u.anchor&&dist(u,u.anchor)>60){u.x+=(u.anchor.x-u.x)*dt*1.5;u.y+=(u.anchor.y-u.y)*dt*1.5;}
     }
     for(const e of this.effects.filter(x=>x.type==="mine"&&x.time>0)){
-      e.time-=dt;const target=this.units.find(u=>alive(u)&&u.side!==e.side&&u.side!=="N"&&dist(u,e)<22);
+      const target=this.units.find(u=>alive(u)&&u.side!==e.side&&u.side!=="N"&&dist(u,e)<22);
       if(target){this.damage({side:e.side,damage:e.damage},target,e.damage);e.time=0;}
     }
   }
