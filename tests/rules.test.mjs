@@ -14,7 +14,7 @@ assert.deepEqual(getWaveComposition(1),{melee:3,ranged:1,fortified:0,total:4});
 assert.deepEqual(getWaveComposition(4),{melee:3,ranged:1,fortified:1,total:5});
 assert.equal(getWaveComposition(8).fortified,1,"every fourth wave has a fortified minion");
 
-const selected=chooseTarget(hero,[fortified,threatened],{aggroRange:260});
+const selected=chooseTarget(hero,[fortified,threatened],{aggroRange:260,allyUnderThreat:true,threatenedAllyId:"h2"});
 assert.equal(selected,threatened,"carry should prefer nearby enemy hero if target weights are higher");
 const tank={...hero,role:"tank"};
 assert.ok(targetScore(tank,threatened,{aggroRange:260})>targetScore(tank,fortified,{aggroRange:260})-10);
