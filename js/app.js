@@ -1,0 +1,341 @@
+import {CONFIG as C,getHero} from "./config.js";
+import {rollGacha,stageReward,upgradeCost} from "./rules.js";
+import {ArenaScene} from "./arena.js";
+
+const SAVE_KEY="ascension.save.v1";
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const freshSave=()=>({
+  version:1,essence:0,dust:0,owned:["guard","spear","archer","healer","bomber"],
+  team:["guard","archer","healer"],meta:{},activeBanner:"standard",
+  gacha:{standard:{pity:0,guaranteedFeatured:false,pulls:0,last:[]},seasonal:{pity:0,guaranteedFeatured:false,pulls:0,last:[]}},
+  tutorialDone:false,prestiges:0,lastSeen:Date.now(),run:null
+});
+function loadSave(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(!raw)return freshSave();
+    const parsed=JSON.parse(raw),base=freshSave();
+    return {...base,...parsed,meta:{...base.meta,...(parsed.meta||{})},gacha:{standard:{...base.gacha.standard,...(parsed.gacha?.standard||{})},seasonal:{...base.gacha.seasonal,...(parsed.gacha?.seasonal||{})}}};
+  }catch(error){return freshSave();}
+}
+
+class AscensionApp{
+  constructor(){
+    this.save=loadSave();this.run=this.save.run||null;this.activeTab="run";this.arenaGame=null;this.arenaScene=null;
+    this.selectedShopHero=this.save.team[0]||"guard";this.tutorialElapsed=0;this.resultHandled=false;this.pullResults=[];
+    this.awardOffline();this.bindUI();this.renderHub();this.updateTop();
+    window.AscensionApp=this;
+    window.__GAME_READY__=true;
+    window.__GAME_STATS__={scene:"hub",fps:0,stage:this.run?.stage||0,wave:0,gold:this.run?.gold||0,enemies:0};
+    if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  }
+  awardOffline(){
+    const elapsed=Math.max(0,Math.min(C.PROGRESSION.offlineCapHours*3600,(Date.now()-(this.save.lastSeen||Date.now()))/1000));
+    const amount=Math.floor(elapsed/3600*C.PROGRESSION.offlineEssencePerHour);
+    if(amount>0){this.save.essence+=amount;this.offlineToast="Офлайн-доход: +"+amount+" Эссенции.";}
+    this.save.lastSeen=Date.now();
+  }
+  persist(){
+    this.save.run=this.run;this.save.lastSeen=Date.now();
+    try{localStorage.setItem(SAVE_KEY,JSON.stringify(this.save));}catch(error){this.toast("Не удалось сохранить прогресс в этом браузере.");}
+  }
+  bindUI(){
+    document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{this.activeTab=btn.dataset.tab;this.renderHub();}));
+    $("hubContent").addEventListener("click",event=>{
+      const btn=event.target.closest("[data-action]");if(!btn)return;
+      const action=btn.dataset.action;
+      if(action==="start-tutorial")this.startTutorial();
+      if(action==="new-run")this.startNewRun();
+      if(action==="continue-run")this.resumeRun();
+      if(action==="select-banner"){this.save.activeBanner=btn.dataset.banner;this.persist();this.renderHub();}
+      if(action==="pull-one")this.pull(1);
+      if(action==="pull-ten")this.pull(10);
+      if(action==="buy-meta")this.buyMeta(btn.dataset.key);
+      if(action==="show-all-heroes"){this.activeTab="codex";this.renderHub();}
+    });
+    $("hubContent").addEventListener("change",event=>{
+      const select=event.target.closest("[data-slot]");if(!select)return;
+      const slot=Number(select.dataset.slot),key=select.value;
+      const other=this.save.team.indexOf(key);
+      if(other>=0&&other!==slot){const old=this.save.team[slot];this.save.team[slot]=key;this.save.team[other]=old;}
+      else this.save.team[slot]=key;
+      this.persist();this.renderHub();
+    });
+    $("arenaModal").addEventListener("click",event=>{
+      const btn=event.target.closest("[data-modal-action]");if(btn)this.handleModalAction(btn.dataset.modalAction);
+    });
+    $("openShop").addEventListener("click",()=>this.toggleShop(true));
+    $("shopQuick").addEventListener("click",()=>this.toggleShop(true));
+    $("closeShop").addEventListener("click",()=>this.toggleShop(false));
+    $("shopHeroTabs").addEventListener("click",event=>{
+      const btn=event.target.closest("[data-hero]");if(!btn)return;
+      this.selectedShopHero=btn.dataset.hero;this.renderShop();
+    });
+    $("shopItems").addEventListener("click",event=>{
+      const btn=event.target.closest("[data-item]");if(btn)this.buyItem(btn.dataset.item);
+    });
+    $("pauseToggle").addEventListener("click",()=>this.togglePause());
+    $("leaveArena").addEventListener("click",()=>this.showPauseModal());
+    $("speedToggle").addEventListener("click",()=>{
+      if(!this.arenaScene)return;this.arenaScene.setSpeed(this.arenaScene.speed===1?2:1);
+      $("speedToggle").textContent="Скорость ×"+this.arenaScene.speed;
+    });
+    window.addEventListener("beforeunload",()=>this.persist());
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)this.persist();});
+    window.addEventListener("resize",()=>this.checkOrientation());
+    this.checkOrientation();
+  }
+  checkOrientation(){}
+  updateTop(){
+    $("essenceCount").textContent=Math.floor(this.save.essence);
+    $("dustCount").textContent=Math.floor(this.save.dust);
+    $("prestigeLabel").textContent="Престиж "+(this.save.prestiges+1);
+    $("goldCount").textContent=this.run?.gold??0;
+    $("stageTitle").textContent="Этап "+(this.run?.stage||1);
+    $("waveLabel").textContent="Волна 0/"+(C.PROGRESSION.wavesPerStage[(this.run?.stage||1)-1]||3);
+  }
+  renderHub(){
+    $("hubView").classList.add("active");$("arenaView").classList.remove("active");
+    document.querySelectorAll(".tab").forEach(btn=>btn.classList.toggle("active",btn.dataset.tab===this.activeTab));
+    const host=$("hubContent");
+    if(this.activeTab==="run")host.innerHTML=this.renderRunTab();
+    if(this.activeTab==="team")host.innerHTML=this.renderTeamTab();
+    if(this.activeTab==="portal")host.innerHTML=this.renderPortalTab();
+    if(this.activeTab==="meta")host.innerHTML=this.renderMetaTab();
+    if(this.activeTab==="codex")host.innerHTML=this.renderCodexTab();
+    this.updateTop();
+    if(this.offlineToast){this.toast(this.offlineToast);this.offlineToast=null;}
+    window.__GAME_STATS__={scene:"hub",fps:0,stage:this.run?.stage||0,wave:0,gold:this.run?.gold||0,enemies:0};
+  }
+  renderRunTab(){
+    const run=this.run;
+    if(!this.save.tutorialDone){
+      return '<div class="hub-hero"><div><div class="eyebrow">ПЕРВЫЙ ВХОД · ОБУЧЕНИЕ</div><h1>ПУТЬ ВОЗНЕСЕНИЯ</h1><p class="lead">Ты не управляешь героями напрямую. Собирай отряд, следи за линией, помогай курсором, покупай предметы и учись читать атаки босса. Обучение специально завершится поражением: это часть истории, а не ошибка.</p><div class="stat-strip"><div class="stat"><strong>3</strong><small>героя в команде</small></div><div class="stat"><strong>4</strong><small>этапа первого престижа</small></div><div class="stat"><strong>60</strong><small>Эссенции за обучение</small></div></div><button class="primary-button" data-action="start-tutorial">Начать обучение</button></div><div class="card panel-stack"><div class="eyebrow">КАК ИГРАТЬ</div><h2>Автономная команда</h2><p class="note">Герои сами выбирают цели, атакуют, отходят при опасности и используют две способности.</p><h3>Курсор</h3><p class="note">Наведи указатель на врага. На телефоне коснись врага, чтобы зафиксировать цель. Удары проходят автоматически по таймеру.</p><h3>Линия и лес</h3><p class="note">Волны идут к базам противников. Каждая четвёртая волна усилена. Лесные лагеря дают дополнительное золото.</p><h3>Босс</h3><p class="note">Прерывай каст, уничтожай искры и уводи курсор из зоны прицеливания.</p></div></div>';
+    }
+    const progress=run?run.completedStages:0;
+    return '<div class="hub-hero"><div><div class="eyebrow">ХАБ · ПРЕСТИЖ '+(this.save.prestiges+1)+'</div><h1>ВОЗВРАЩЕНИЕ В ЛЕС</h1><p class="lead">Собери трёх героев, подготовь отряд и пробейся через четыре линии. Победа открывает следующий этап; поражение сохраняет заработанную Эссенцию.</p><div class="stat-strip"><div class="stat"><strong>'+(run?run.stage:1)+'/4</strong><small>текущий этап</small></div><div class="stat"><strong>'+(run?run.gold: C.ECONOMY.startGold)+'</strong><small>золото забега</small></div><div class="stat"><strong>'+progress+'/4</strong><small>пройдено</small></div></div><div class="button-row">'+(run?'<button class="primary-button" data-action="continue-run">Продолжить забег</button><button class="danger-button" data-action="new-run">Начать заново</button>':'<button class="primary-button" data-action="new-run">Начать первый этап</button>')+'</div><p class="note">Команда всегда состоит из трёх героев. Предметы в бою покупаются вручную. Золото теряется при поражении.</p></div><div class="card"><div class="eyebrow">МАРШРУТ ПРЕСТИЖА</div><h2>Четыре испытания</h2><div class="panel-stack">'+[1,2,3,4].map((n)=>'<div class="team-slot"><label>ЭТАП '+n+'</label><strong>'+["Забытый тракт","Болотная гряда","Каменный круг","Чертоги Нави"][n-1]+'</strong><p class="note">'+C.PROGRESSION.wavesPerStage[n-1]+' волны до босса</p></div>').join("")+'</div></div></div>';
+  }
+  renderTeamTab(){
+    const owned=this.save.owned.map(key=>getHero(key)).filter(Boolean);
+    const options=owned.map(h=>'<option value="'+esc(h.key)+'">'+esc(h.name)+' · '+esc(h.role)+'</option>').join("");
+    const slots=this.save.team.map((key,i)=>'<div class="team-slot"><label>СЛОТ '+(i+1)+'</label><select data-slot="'+i+'">'+owned.map(h=>'<option value="'+esc(h.key)+'" '+(h.key===key?"selected":"")+'>'+esc(h.name)+' — '+esc(h.short)+'</option>').join("")+'</select></div>').join("");
+    const cards=owned.map(h=>'<div class="hero-card '+(this.save.team.includes(h.key)?"selected":"")+'"><div class="hero-title"><span class="hero-icon">'+this.roleIcon(h.role)+'</span>'+esc(h.name)+'</div><p>'+esc(h.short)+' · Q/W: '+esc(h.tag)+'</p><div class="hero-meta"><span>'+esc(h.role)+'</span><span>'+esc(h.rarity)+'</span></div></div>').join("");
+    const synergies=C.SYNERGIES.filter(s=>s.heroes.every(k=>this.save.team.includes(k)));
+    return '<div class="eyebrow">СБОРКА ОТРЯДА</div><h1>ТРИ СУДЬБЫ</h1><p class="lead">В первом престиже всегда три места. Редкость героя меняет механику, но не базовые характеристики. Переставляй героев в слотах ниже.</p><div class="team-slots">'+slots+'</div><div class="card"><h3>Активные синергии</h3>'+(synergies.length?synergies.map(s=>'<p class="note"><b>'+esc(s.name)+'</b> — '+esc(s.effect)+'</p>').join(""):'<p class="note">Пока нет активной синергии. Попробуй подобрать пару из стартовых героев.</p>')+'</div><div class="eyebrow" style="margin:18px 0 10px">ДОСТУПНЫЕ ГЕРОИ</div><div class="hero-grid">'+cards+'</div><p class="note" style="margin-top:12px">Новых героев можно получить через Портал. В поздних престижах планируется расширение команды до пяти героев.</p>';
+  }
+  renderPortalTab(){
+    const key=this.save.activeBanner||"standard",banner=C.GACHA.banners[key],g=this.save.gacha[key];
+    const featured=getHero(banner.featured);
+    const discount=Math.max(0,10-(g.pulls||0));
+    const priceOne=this.pullCost(1),priceTen=this.pullCost(10);
+    const last=(g.last||[]).slice(0,10);
+    return '<div class="eyebrow">ПОРТАЛ ГЕРОЕВ</div><h1>ЗОВ ЭССЕНЦИИ</h1><p class="lead">Выбирай: вложить ресурс в мету или рискнуть ради новой механики. Дубликаты превращаются в пыль, базовые статы не зависят от редкости.</p><div class="banner-card '+(key==="standard"?"active":"")+'"><div><div class="eyebrow">СТАНДАРТНЫЙ</div><h2>Портал судеб</h2><p>Все обычные, редкие, эпические и легендарные герои.</p></div><button class="secondary-button" data-action="select-banner" data-banner="standard">'+(key==="standard"?"Выбран":"Выбрать")+'</button></div><div class="banner-card '+(key==="seasonal"?"active":"")+'" style="margin-top:10px"><div><div class="eyebrow">СЕЗОННЫЙ</div><h2>Зов Нави</h2><p>Повышенное внимание к ограниченному герою: '+esc(getHero("chernobog").name)+'.</p></div><button class="secondary-button" data-action="select-banner" data-banner="seasonal">'+(key==="seasonal"?"Выбран":"Выбрать")+'</button></div><div class="pity-row"><span>Круток: <b>'+g.pulls+'</b></span><span>Гарантия Rare+: <b>'+Math.max(0,C.GACHA.hardPity-g.pity)+'</b></span><span>50/50: <b>'+(g.guaranteedFeatured?"гарант баннера":"активен")+'</b></span><span>Скидка: <b>'+(discount>0?discount+" круток":"использована")+'</b></span></div><div class="card"><div class="eyebrow">ГЕРОЙ БАННЕРА</div><h2>'+esc(featured.name)+'</h2><p class="note">'+esc(featured.short)+' · '+esc(featured.tag)+'</p><div class="button-row"><button class="primary-button" data-action="pull-one">Крутка · '+priceOne+' Эссенции</button><button class="secondary-button" data-action="pull-ten">10 круток · '+priceTen+' Эссенции</button></div><p class="note">Rare+ — базовый шанс 5%, soft pity с 70-й, hard pity на 80-й. После проигрыша 50/50 следующий Rare+ гарантированно баннерный.</p></div>'+(last.length?'<h3 style="margin-top:18px">Последние результаты</h3><div class="result-list">'+last.map(r=>'<div class="result-item"><b class="rarity-'+esc(r.rarity)+'">'+esc(r.name)+'</b><br><span class="note">'+esc(r.rarity)+(r.duplicate?" · дубликат +"+r.dust+" пыли":" · новый герой")+'</span></div>').join("")+'</div>':"");
+  }
+  pullCost(count){
+    const g=this.save.gacha[this.save.activeBanner];
+    const discount=Math.max(0,10-(g.pulls||0));
+    const rate= Math.max(.8,1-(this.save.meta.portalSpeed||0)*.02);
+    let cost=0;
+    for(let i=0;i<count;i++)cost+=i<discount?50:100;
+    return Math.ceil(cost*rate);
+  }
+  pull(count){
+    const key=this.save.activeBanner,g=this.save.gacha[key],cost=this.pullCost(count);
+    if(this.save.essence<cost){this.toast("Недостаточно Эссенции.");return;}
+    this.save.essence-=cost;
+    const results=[];
+    for(let i=0;i<count;i++){
+      const banner=C.GACHA.banners[key];
+      const roll=rollGacha({pity:g.pity,guaranteedFeatured:g.guaranteedFeatured,featuredKey:banner.featured});
+      g.pity=roll.pity;g.guaranteedFeatured=roll.guaranteedFeatured;g.pulls++;
+      const pool=C.HEROES.filter(h=>h.rarity===roll.rarity && h.rarity!=="free");
+      let hero;
+      if(roll.isFeatured)hero=getHero(banner.featured);
+      if(!hero&&pool.length)hero=getHero(pool[Math.floor(Math.random()*pool.length)].key);
+      if(!hero){const fallback=C.HEROES.filter(h=>h.rarity!=="free");hero=getHero(fallback[Math.floor(Math.random()*fallback.length)].key);}
+      const duplicate=this.save.owned.includes(hero.key),dust=duplicate?(C.GACHA.dust[hero.rarity]||10):0;
+      if(duplicate)this.save.dust+=dust;else this.save.owned.push(hero.key);
+      results.push({key:hero.key,name:hero.name,rarity:hero.rarity,duplicate,dust});
+    }
+    g.last=results.concat(g.last||[]).slice(0,12);
+    this.persist();this.updateTop();this.renderHub();
+    const newCount=results.filter(r=>!r.duplicate).length;
+    this.toast("Портал открыт: "+newCount+" новых героев, "+results.filter(r=>r.duplicate).reduce((s,r)=>s+r.dust,0)+" пыли.");
+  }
+  renderMetaTab(){
+    const groups=[["base","БАЗА","Экономика и строения"],["heroes","ГЕРОИ","Сила и роли"],["cursor","КУРСОР","Активный контроль"]];
+    return '<div class="eyebrow">МЕТА-ПРОГРЕСС</div><h1>ТРИ ИСТОЧНИКА СИЛЫ</h1><p class="lead">База улучшает экономику и защиту, герои — свои боевые параметры, курсор — активное вмешательство. Эффекты не умножаются бесконтрольно друг на друга.</p><div class="meta-grid">'+groups.map(group=>'<section class="meta-tree"><div class="eyebrow">'+group[1]+'</div><h2>'+group[2]+'</h2>'+C.META.filter(m=>m.tree===group[0]).map(m=>{const level=this.save.meta[m.key]||0,cost=upgradeCost(m.baseCost,level);return '<div class="meta-upgrade"><b>'+esc(m.name)+'</b><p>'+esc(m.desc)+'</p><div class="upgrade-foot"><span>Уровень '+level+'/'+m.max+' · '+(level>=m.max?"MAX":cost+" ✧")+'</span><button class="secondary-button" data-action="buy-meta" data-key="'+m.key+'" '+(level>=m.max||this.save.essence<cost?"disabled":"")+'>Улучшить</button></div></div>';}).join("")+'</section>').join("")+'</div>';
+  }
+  buyMeta(key){
+    const def=C.META.find(m=>m.key===key);if(!def)return;
+    const level=this.save.meta[key]||0,cost=upgradeCost(def.baseCost,level);
+    if(level>=def.max){this.toast("Достигнут предел улучшения.");return;}
+    if(this.save.essence<cost){this.toast("Недостаточно Эссенции.");return;}
+    this.save.essence-=cost;this.save.meta[key]=level+1;this.persist();this.renderHub();this.toast("Улучшение приобретено: "+def.name+".");
+  }
+  renderCodexTab(){
+    const heroes=C.HEROES.map(h=>'<div class="result-item"><b class="rarity-'+esc(h.rarity)+'">'+esc(h.name)+'</b><br><span class="note">'+esc(h.role)+' · '+esc(h.short)+'</span><br><span class="note">'+(this.save.owned.includes(h.key)?"Открыт":"Закрыт")+'</span></div>').join("");
+    return '<div class="eyebrow">АРХИВ</div><h1>ЛЕТОПИСЬ ГЕРОЕВ</h1><p class="lead">Редкость отражает сложность механики. Скины будут только визуальными и не изменят силу персонажа.</p><div class="result-list">'+heroes+'</div>';
+  }
+  roleIcon(role){return ({tank:"⬟",fighter:"⚔",carry:"➶",support:"✚",mage:"✧"})[role]||"◆";}
+  toast(message){
+    const el=$("hubToast");if(!el)return;el.textContent=message;el.classList.add("show");
+    clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>el.classList.remove("show"),2600);
+  }
+  startTutorial(){
+    this.tutorialElapsed=0;this.resultHandled=false;
+    this.startArena({stage:1,team:["guard"],gold:35,tutorial:true,meta:{}});
+  }
+  startNewRun(){
+    this.run={stage:1,gold:C.ECONOMY.startGold+(this.save.meta.startingGold||0)*25,completedStages:0,bossesKilled:0,wavesCleared:0,essenceEarned:0};
+    this.persist();this.startArena({stage:1});
+  }
+  resumeRun(){if(!this.run){this.startNewRun();return;}this.startArena({stage:this.run.stage||1});}
+  startArena(options={}){
+    $("hubView").classList.remove("active");$("arenaView").classList.add("active");$("shopPanel").hidden=true;$("arenaModal").hidden=true;
+    const stage=options.stage||this.run?.stage||1;
+    const session={
+      stage,team:options.team||this.save.team,meta:this.save.meta,
+      tutorial:!!options.tutorial,gold:options.gold??this.run?.gold??C.ECONOMY.startGold
+    };
+    window.__ASCENSION_SESSION__=session;
+    if(!this.arenaGame){
+      this.arenaGame=new Phaser.Game({
+        type:Phaser.CANVAS,width:1280,height:720,parent:"game",
+        backgroundColor:"#0d160f",pixelArt:true,antialias:false,roundPixels:true,
+        scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+        render:{pixelArt:true,antialias:false,roundPixels:true},
+        fps:{target:60,forceSetTimeOut:false},
+        scene:[ArenaScene]
+      });
+    }else{
+      this.arenaGame.scene.stop("ArenaScene");
+      this.arenaGame.scene.start("ArenaScene",{session});
+    }
+    this.resultHandled=false;this.updateTop();
+  }
+  onArenaReady(scene){
+    this.arenaScene=scene;this.selectedShopHero=(scene.session.team||this.save.team)[0]||"guard";
+    this.refreshBattleUI(scene);
+    $("goldCount").textContent=scene.session.gold||this.run?.gold||0;
+    $("stageTitle").textContent="Этап "+scene.session.stage+" · "+["Забытый тракт","Болотная гряда","Каменный круг","Чертоги Нави"][scene.session.stage-1];
+    $("waveLabel").textContent="Волна 0/"+scene.waveLimit;
+    $("objectiveLabel").textContent="Сначала башня · затем босс";
+    $("cursorStatus").textContent=scene.session.tutorial?"Обучение: каснись врага":"Коснись врага или наведи курсор";
+    $("battleHint").textContent="Герои управляются автоматически. Нажатия нужны только для курсора и магазина.";
+    $("pauseToggle").textContent="Пауза";$("speedToggle").textContent="Скорость ×1";
+  }
+  onArenaEvent(type,value){
+    if(type==="gold"){
+      if(!this.run)this.run={stage:1,gold:0,completedStages:0,bossesKilled:0,wavesCleared:0,essenceEarned:0};
+      this.run.gold=(this.run.gold||0)+value;
+      if(this.arenaScene)this.arenaScene.session.gold=this.run.gold;
+      $("goldCount").textContent=this.run.gold;
+      this.persist();
+    }
+  }
+  getRunState(){return this.run||{gold:0};}
+  log(message){
+    const el=$("battleLog");if(!el)return;
+    const line=document.createElement("div");line.textContent=message;el.prepend(line);
+    while(el.children.length>5)el.lastChild.remove();
+  }
+  refreshBattleUI(scene=this.arenaScene){
+    if(!scene)return;
+    const hs=scene.units.filter(u=>u.type==="hero"&&u.side==="L");
+    $("battleHeroes").innerHTML=hs.map(h=>'<div class="battle-hero"><strong>'+esc(h.label)+'</strong><small>'+(h.alive?"HP "+Math.max(0,Math.ceil(h.hp))+" / "+h.maxHp:"Погиб · возрождение")+'</small><div class="hp-track"><span style="width:'+Math.max(0,Math.min(100,h.hp/h.maxHp*100))+'%"></span></div></div>').join("");
+    $("waveLabel").textContent="Волна "+scene.wave+"/"+scene.waveLimit;
+    $("goldCount").textContent=this.run?.gold??scene.session.gold??0;
+    $("cursorStatus").textContent=scene.cursorStun>0?"Курсор оглушён: "+scene.cursorStun.toFixed(1)+"с":scene.cursorTarget?"Цель зафиксирована":"Курсор готов";
+    $("objectiveLabel").textContent=scene.boss&&scene.boss.alive?"Победите босса":"Уничтожьте вражескую башню";
+  }
+  tutorialTick(dt){
+    if(!window.__ASCENSION_SESSION__?.tutorial||this.resultHandled)return;
+    this.tutorialElapsed+=dt;
+    if(this.tutorialElapsed>46){
+      this.onArenaLose({stage:1,waves:1,boss:false,tutorial:true});
+    }
+  }
+  onArenaWin(result){
+    if(this.resultHandled)return;this.resultHandled=true;
+    const stage=result.stage||this.run?.stage||1;
+    if(this.run){this.run.completedStages++;this.run.bossesKilled++;this.run.wavesCleared+=result.waves||0;}
+    this.save.essence+=C.ECONOMY.stageEssence+C.ECONOMY.bossEssence;
+    this.run.essenceEarned=(this.run.essenceEarned||0)+C.ECONOMY.stageEssence+C.ECONOMY.bossEssence;
+    this.persist();this.updateTop();
+    if(this.arenaScene)this.arenaScene.setPaused(true);
+    if(stage>=C.PROGRESSION.stages){
+      this.save.prestiges++;const earned=this.run.essenceEarned;
+      this.run=null;this.persist();this.showArenaModal("ПРЕСТИЖ ПРОЙДЕН","Четыре линии очищены. Получено "+earned+" Эссенции за боссов и глубину. Теперь в хабе можно усилить отряд или открыть новых героев.","Вернуться в хаб","back-hub");
+    }else{
+      this.run.stage=stage+1;this.persist();
+      this.showArenaModal("ЭТАП ПРОЙДЕН","Босс повержен. +"+(C.ECONOMY.stageEssence+C.ECONOMY.bossEssence)+" Эссенции. Золото забега сохранено: "+this.run.gold+". Следующая линия будет опаснее.","Следующий этап","continue-stage","В хаб","back-hub");
+    }
+  }
+  onArenaLose(result){
+    if(this.resultHandled)return;this.resultHandled=true;
+    if(result.tutorial){
+      this.save.tutorialDone=true;this.save.essence+=C.ECONOMY.tutorialEssence;
+      this.run=null;this.persist();this.updateTop();
+      if(this.arenaScene)this.arenaScene.setPaused(true);
+      this.showArenaModal("ОБУЧЕНИЕ ЗАВЕРШЕНО","Это поражение было частью обучения. Ты получил стартовые 60 Эссенции. Теперь можно собрать команду и попробовать пройти первый престиж.","В хаб","back-hub");
+      return;
+    }
+    const partial=Math.max(0,result.waves||0)*C.ECONOMY.partialWaveEssence;
+    this.save.essence+=partial;
+    const kept=this.run?.essenceEarned||0;
+    if(this.arenaScene)this.arenaScene.setPaused(true);
+    this.run=null;this.persist();this.updateTop();
+    this.showArenaModal("ПОРАЖЕНИЕ","Трон пал на этапе "+result.stage+". За глубину и волны получено +"+partial+" Эссенции. Ранее заработанная Эссенция сохранена. Потеряно только золото незавершённого забега.","Вернуться в хаб","back-hub");
+  }
+  showArenaModal(title,body,primary,action,secondary,secondaryAction){
+    const modal=$("arenaModal");modal.hidden=false;
+    modal.innerHTML='<div class="modal-card"><div class="eyebrow">ASCENSION · ПРЕСТИЖ I</div><h2>'+esc(title)+'</h2><p>'+esc(body)+'</p><div class="button-row"><button class="primary-button" data-modal-action="'+action+'">'+esc(primary)+'</button>'+(secondary?'<button class="secondary-button" data-modal-action="'+secondaryAction+'">'+esc(secondary)+'</button>':"")+'</div></div>';
+  }
+  handleModalAction(action){
+    if(action==="continue-stage"){this.startArena({stage:this.run?.stage||2});return;}
+    if(action==="back-hub"){if(this.arenaGame)this.arenaGame.scene.stop("ArenaScene");this.arenaScene=null;$("arenaModal").hidden=true;this.renderHub();return;}
+    if(action==="resume"){if(this.arenaScene)this.arenaScene.setPaused(false);$("arenaModal").hidden=true;return;}
+    if(action==="retire-run"){this.onArenaLose({stage:this.run?.stage||1,waves:this.arenaScene?.wave||0});return;}
+  }
+  showPauseModal(){
+    if(!this.arenaScene||this.resultHandled)return;
+    this.arenaScene.setPaused(true);
+    this.showArenaModal("ПАУЗА","Забег можно продолжить или завершить. При выходе ты получишь Эссенцию за уже пройденные волны.","Продолжить","resume","Покинуть линию","retire-run");
+  }
+  togglePause(){
+    if(!this.arenaScene||this.resultHandled)return;
+    if(this.arenaScene.paused){this.arenaScene.setPaused(false);$("arenaModal").hidden=true;$("pauseToggle").textContent="Пауза";}
+    else this.showPauseModal();
+  }
+  toggleShop(open){
+    if(!this.arenaScene||this.resultHandled)return;
+    $("shopPanel").hidden=!open;
+    if(open){this.arenaScene.setPaused(true);this.renderShop();}
+    else if(!$("arenaModal").hidden===false)this.arenaScene.setPaused(false);
+    else this.arenaScene.setPaused(false);
+  }
+  renderShop(){
+    const hs=(this.arenaScene?.session.team||this.save.team).map(k=>getHero(k)).filter(Boolean);
+    if(!hs.some(h=>h.key===this.selectedShopHero))this.selectedShopHero=hs[0]?.key||"guard";
+    $("shopHeroTabs").innerHTML=hs.map(h=>'<button data-hero="'+h.key+'" class="'+(h.key===this.selectedShopHero?"active":"")+'">'+esc(h.name)+'</button>').join("");
+    const hero=this.arenaScene?.units.find(u=>u.type==="hero"&&u.side==="L"&&u.heroKey===this.selectedShopHero);
+    $("shopItems").innerHTML=C.ITEMS.map(item=>{
+      const owned=hero?.items?.includes(item.key),full=(hero?.items?.length||0)>=3;
+      return '<div class="shop-item"><strong>'+esc(item.name)+'</strong><p>'+esc(item.desc)+'</p><button class="secondary-button" data-item="'+item.key+'" '+(!this.run||this.run.gold<item.cost||owned||full?"disabled":"")+'> '+(owned?"Уже куплен":full?"Инвентарь заполнен":item.cost+" золота")+'</button></div>';
+    }).join("");
+  }
+  buyItem(itemKey){
+    const item=C.ITEMS.find(i=>i.key===itemKey),hero=this.arenaScene?.units.find(u=>u.type==="hero"&&u.side==="L"&&u.heroKey===this.selectedShopHero);
+    if(!item||!hero||!this.run)return;
+    if(this.run.gold<item.cost){this.toast("Недостаточно золота.");return;}
+    if(hero.items?.includes(item.key)){this.toast("Этот предмет уже куплен.");return;}
+    if((hero.items?.length||0)>=3){this.toast("У героя заполнен инвентарь.");return;}
+    this.run.gold-=item.cost;this.arenaScene.applyItemToHero(hero,item);
+    this.persist();this.updateTop();this.renderShop();this.refreshBattleUI();
+    this.toast(item.name+" куплен для "+hero.label+".");
+  }
+}
+
+const app=new AscensionApp();
