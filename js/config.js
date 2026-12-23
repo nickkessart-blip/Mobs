@@ -71,7 +71,7 @@ export const CONFIG = {
     {key:"bereginya",name:"Берегиня",role:"support",rarity:"epic",hp:0,damage:0,range:0,speed:0,attackCd:0,color:"#c3a9d8",q:"heal",w:"bless",tag:"обережный круг",short:"Групповая поддержка"},
     {key:"zmey",name:"Змей Горыныч",role:"mage",rarity:"legendary",hp:0,damage:0,range:0,speed:0,attackCd:0,color:"#db7355",q:"bomb",w:"poison",tag:"три дыхания",short:"Тройной огненный удар"},
     {key:"perun",name:"Перун",role:"fighter",rarity:"legendary",hp:0,damage:0,range:0,speed:0,attackCd:0,color:"#d6bb5f",q:"execute",w:"dash",tag:"громовой приговор",short:"Казнь ослабленных целей"},
-    {key:"alконost",name:"Алконост",role:"carry",rarity:"legendary",hp:0,damage:0,range:0,speed:0,attackCd:0,color:"#d5b9e8",q:"volley",w:"echo",tag:"голос рассвета",short:"Эхо атаки"},
+    {key:"alkonost",name:"Алконост",role:"carry",rarity:"legendary",hp:0,damage:0,range:0,speed:0,attackCd:0,color:"#d5b9e8",q:"volley",w:"echo",tag:"голос рассвета",short:"Эхо атаки"},
     {key:"chernobog",name:"Чернобог",role:"mage",rarity:"legendary",hp:0,damage:0,range:0,speed:0,attackCd:0,color:"#8e83b5",q:"frost",w:"drain",tag:"тьма бездны",short:"Контроль и вампиризм"},
     {key:"domovoi",name:"Домовой",role:"support",rarity:"common",hp:0,damage:0,range:0,speed:0,attackCd:0,color:"#bd946b",q:"ward",w:"heal",tag:"домашний дух",short:"Укрепляет команду"},
     {key:"poludnica",name:"Полудница",role:"carry",rarity:"common",hp:0,damage:0,range:0,speed:0,attackCd:0,color:"#c8b36c",q:"pierce",w:"mark",tag:"солнечный знак",short:"Метка цели"},
