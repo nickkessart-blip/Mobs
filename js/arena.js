@@ -28,11 +28,9 @@ export class ArenaScene extends Phaser.Scene{
     this.input.mouse.disableContextMenu();
     this.scale.on("resize",()=>this.resizeCanvas());
     this.resizeCanvas();
-    this.events.once("shutdown",()=>this.cleanup());
     this.publishStats();
     if(window.AscensionApp?.onArenaReady) window.AscensionApp.onArenaReady(this);
   }
-  cleanup(){this.input.removeAllListeners();if(this.parent)this.parent.innerHTML="";}
   resizeCanvas(){
     const canvas=this.game.canvas; if(!canvas)return;
     canvas.style.width="100%";canvas.style.height="100%";canvas.style.objectFit="contain";
@@ -190,7 +188,7 @@ export class ArenaScene extends Phaser.Scene{
       if(h.retreat){h.targetId=null;continue;}
       const sideAllies=this.allies(h.side),alliedCreeps=sideAllies.filter(u=>["melee","ranged","fortified"].includes(u.type));
       const threats=this.enemies(h.side).filter(e=>e.type==="hero"&&dist(h,e)<C.AI.supportRange);
-      const hurtAlly=sideAllies.filter(a=>a.type==="hero"&&a.hp/a.maxHp<0.58).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+      const hurtAlly=sideAllies.filter(a=>a.type==="hero"&&a.hp/a.maxHp<0.58&&dist(h,a)<230).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
       this.useAbilities(h,hurtAlly,threats);
       let candidates=this.enemies(h.side).filter(e=>dist(h,e)<=C.AI.aggroRange);
       const structure=this.enemyStructure(h.side);
