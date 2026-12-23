@@ -190,6 +190,9 @@ export class ArenaScene extends Phaser.Scene{
       u.attackTimer=Math.max(0,u.attackTimer-dt);u.abilityQ=Math.max(0,u.abilityQ-dt);u.abilityW=Math.max(0,u.abilityW-dt);
       u.shieldTimer=Math.max(0,(u.shieldTimer||0)-dt);if(u.shieldTimer<=0){u.damageReduction=0;if(u.type==="hero")u.shield=0;}
       u.bless=Math.max(0,(u.bless||0)-dt);u.stun=Math.max(0,(u.stun||0)-dt);
+      u.silenceTimer=Math.max(0,(u.silenceTimer||0)-dt);u.slowTimer=Math.max(0,(u.slowTimer||0)-dt);if(u.slowTimer<=0)u.moveFactor=1;
+      u.markTimer=Math.max(0,(u.markTimer||0)-dt);if(u.markTimer<=0)u.damageTakenMultiplier=1;
+      u.echoTimer=Math.max(0,(u.echoTimer||0)-dt);u.lifestealTimer=Math.max(0,(u.lifestealTimer||0)-dt);if(u.lifestealTimer<=0&&u.type==="hero")u.lifesteal=0;
       const regen=(u.regen||0)*(u.bless>0?1.2:1)*dt;
       u.hp=Math.min(u.maxHp,u.hp+regen);
       if(u.poison){u.poison.time-=dt;u.hp-=u.poison.dps*dt;if(u.poison.time<=0)u.poison=null;if(u.hp<=0)this.kill(u,null,false);}
@@ -235,26 +238,72 @@ export class ArenaScene extends Phaser.Scene{
     return this.playerThrone;
   }
   useAbilities(h,hurtAlly,threats){
-    const key=h.heroKey,spell=h.abilities||{};
-    const enemies=this.enemies(h.side);
-    if(spell.q==="shield"&&h.abilityQ<=0&&threats.length){h.damageReduction=0.3;h.shieldTimer=3;h.abilityQ=10;this.floatText(h,"ЩИТ",0x9dc4ff);playTone(360,.08,"triangle",.02);}
-    else if(spell.q==="heal"&&h.abilityQ<=0&&hurtAlly){this.heal(hurtAlly,58*(h.healPower||1)*(h.spellPower||1));h.abilityQ=5;this.floatText(h,"ИСЦЕЛЕНИЕ",0x9df0a3);}
-    else if(spell.q==="bless"&&h.abilityQ<=0&&hurtAlly){hurtAlly.bless=4;h.abilityQ=11;this.floatText(hurtAlly,"БЛАГОСЛОВЕНИЕ",0xd8d39c);}
-    else if(spell.q==="volley"&&h.abilityQ<=0&&enemies.filter(e=>dist(h,e)<h.range+45).length>=2){
-      const ts=enemies.filter(e=>dist(h,e)<h.range+45).sort((a,b)=>dist(h,a)-dist(h,b)).slice(0,3);
-      ts.forEach(t=>this.damage(h,t,h.damage*.72*(h.spellPower||1)));h.abilityQ=7;this.floatText(h,"ЗАЛП",0xb7e6a3);
+    if((h.silenceTimer||0)>0)return;
+    const spell=h.abilities||{},enemies=this.enemies(h.side);
+    const nearby=enemies.filter(e=>dist(h,e)<=Math.max(h.range+105,170)).sort((a,b)=>dist(h,a)-dist(h,b));
+    const target=nearby[0]||null;
+    const power=(h.spellPower||1)*(h.aoePower||1);
+    // Q: signature ability.
+    if(spell.q==="shield"&&h.abilityQ<=0&&threats.length){
+      h.damageReduction=.3;h.shieldTimer=3;h.abilityQ=10;this.floatText(h,"ЩИТ",0x9dc4ff);
+    }else if(spell.q==="heal"&&h.abilityQ<=0&&hurtAlly){
+      this.heal(hurtAlly,58*(h.healPower||1)*(h.spellPower||1));h.abilityQ=5;this.floatText(hurtAlly,"ИСЦЕЛЕНИЕ",0x9df0a3);
+    }else if(spell.q==="bless"&&h.abilityQ<=0&&hurtAlly){
+      hurtAlly.bless=4;h.abilityQ=11;this.floatText(hurtAlly,"БЛАГОСЛОВЕНИЕ",0xd8d39c);
+    }else if(spell.q==="ward"&&h.abilityQ<=0){
+      const ally=hurtAlly||h;ally.shield=Math.max(ally.shield||0,85);h.abilityQ=10;this.floatText(ally,"ОБЕРЕГ",0x9dc4ff);
+    }else if(spell.q==="volley"&&h.abilityQ<=0&&nearby.length>=2){
+      nearby.slice(0,3).forEach(t=>this.damage(h,t,h.damage*.72*(h.spellPower||1)));h.abilityQ=7;this.floatText(h,"ЗАЛП",0xb7e6a3);
     }else if(spell.q==="pierce"&&h.abilityQ<=0){
-      const ts=enemies.filter(e=>e.side!== "N"&&Math.abs(e.x-h.x)<125&&Math.abs(e.y-h.y)<50).slice(0,4);
+      const ts=enemies.filter(e=>Math.abs(e.x-h.x)<125&&Math.abs(e.y-h.y)<50).slice(0,4);
       if(ts.length){ts.forEach(t=>this.damage(h,t,h.damage*1.35*(h.spellPower||1)));h.abilityQ=6;this.floatText(h,"ПРОКОЛ",0xe7bd83);}
-    }else if((spell.q==="bomb"||spell.q==="poison")&&h.abilityQ<=0){
-      const t=enemies.filter(e=>dist(h,e)<h.range+30).sort((a,b)=>dist(h,a)-dist(h,b))[0];
-      if(t){this.areaDamage(h,t,100,h.damage*1.65*(h.spellPower||1)*(h.aoePower||1),spell.q);h.abilityQ=8;this.floatText(h,spell.q==="bomb"?"БОМБА":"ОТРАВА",0xd4a1d9);}
-    }else if(spell.q==="dash"&&h.abilityQ<=0&&threats.length){h.x+=SIDE_DIR[h.side]*42;h.abilityQ=9;this.floatText(h,"РЫВОК",0xe1bb88);}
-    if(spell.w==="bless"&&h.abilityW<=0&&hurtAlly){hurtAlly.bless=4;h.abilityW=11;this.floatText(hurtAlly,"БЛАГОСЛОВЕНИЕ",0xd8d39c);}
-    else if(spell.w==="taunt"&&h.abilityW<=0&&threats.length>=1){threats.forEach(t=>{t.forcedTarget=h.id;t.forcedTimer=1.5;});h.abilityW=12;this.floatText(h,"НАСМЕШКА",0xe7a49d);}
-    else if(spell.w==="retreat"&&h.abilityW<=0&&threats.some(t=>dist(h,t)<72)){h.x-=SIDE_DIR[h.side]*65;h.abilityW=8;this.floatText(h,"ОТСКОК",0xb5e8b3);}
-    else if(spell.w==="dash"&&h.abilityW<=0&&h.targetId){h.x+=SIDE_DIR[h.side]*48;h.abilityW=8;}
-    else if(spell.w==="mine"&&h.abilityW<=0&&enemies.length){const t=enemies.sort((a,b)=>dist(h,a)-dist(h,b))[0];this.effects.push({type:"mine",x:t.x,y:t.y,side:h.side,time:7,owner:h.id,damage:h.damage*1.35});h.abilityW=12;this.floatText(h,"МИНА",0xd1a0d4);}
+    }else if((spell.q==="bomb"||spell.q==="poison")&&h.abilityQ<=0&&target){
+      this.areaDamage(h,target,100,h.damage*1.65*power,spell.q);h.abilityQ=8;this.floatText(h,spell.q==="bomb"?"БОМБА":"ОТРАВА",0xd4a1d9);
+    }else if((spell.q==="bleed"||spell.q==="drain"||spell.q==="frost"||spell.q==="mark")&&h.abilityQ<=0&&target){
+      if(spell.q==="bleed"){target.poison={time:4,dps:h.damage*.28};this.damage(h,target,h.damage*.8);this.floatText(target,"КРОВОТЕЧЕНИЕ",0xd98b82);}
+      if(spell.q==="drain"){this.damage(h,target,h.damage*1.3*power);this.heal(h,Math.min(70,h.damage*.9));this.floatText(h,"ПОГЛОЩЕНИЕ",0xb6a1d8);}
+      if(spell.q==="frost"){target.slowTimer=2.8;target.moveFactor=.5;this.damage(h,target,h.damage*.6);this.floatText(target,"ОБМОРОЗОК",0x9dd8ed);}
+      if(spell.q==="mark"){target.markTimer=4;target.damageTakenMultiplier=1.28;this.floatText(target,"МЕТКА",0xe2c36e);}
+      h.abilityQ=9;
+    }else if(spell.q==="summon"&&h.abilityQ<=0){
+      const ally=this.spawnMinion(h.side,"melee",h.x+SIDE_DIR[h.side]*28,h.y+16);
+      if(ally){ally.hp=ally.maxHp=Math.round(ally.maxHp*1.2);ally.damage*=1.25;ally.label="Лесной дух";h.abilityQ=16;this.floatText(h,"ПРИЗЫВ",0x9ac77f);}
+    }else if(spell.q==="execute"&&h.abilityQ<=0&&target&&target.hp/target.maxHp<.55){
+      this.damage(h,target,h.damage*2.3*power);h.abilityQ=10;this.floatText(target,"КАЗНЬ",0xffd77e);
+    }else if(spell.q==="dash"&&h.abilityQ<=0&&target){
+      h.x=clamp(h.x+SIDE_DIR[h.side]*65,20,980);h.abilityQ=9;this.floatText(h,"РЫВОК",0xe1bb88);
+    }
+    // W: defensive/utility or second offensive ability.
+    if(spell.w==="bless"&&h.abilityW<=0&&hurtAlly){
+      hurtAlly.bless=4;h.abilityW=11;this.floatText(hurtAlly,"БЛАГОСЛОВЕНИЕ",0xd8d39c);
+    }else if(spell.w==="taunt"&&h.abilityW<=0&&threats.length){
+      threats.forEach(t=>{t.forcedTarget=h.id;t.forcedTimer=1.5;});h.abilityW=12;this.floatText(h,"НАСМЕШКА",0xe7a49d);
+    }else if(spell.w==="retreat"&&h.abilityW<=0&&threats.some(t=>dist(h,t)<72)){
+      h.x=clamp(h.x-SIDE_DIR[h.side]*65,20,980);h.abilityW=8;this.floatText(h,"ОТСКОК",0xb5e8b3);
+    }else if(spell.w==="dash"&&h.abilityW<=0&&h.targetId){
+      h.x=clamp(h.x+SIDE_DIR[h.side]*48,20,980);h.abilityW=8;
+    }else if(spell.w==="mine"&&h.abilityW<=0&&target){
+      this.effects.push({type:"mine",x:target.x,y:target.y,side:h.side,time:7,owner:h.id,damage:h.damage*1.35});h.abilityW=12;this.floatText(h,"МИНА",0xd1a0d4);
+    }else if(spell.w==="ward"&&h.abilityW<=0){
+      this.allies(h.side).filter(a=>a.type==="hero"&&dist(h,a)<190).forEach(a=>a.shield=Math.max(a.shield||0,55));
+      h.abilityW=13;this.floatText(h,"ОБЕРЕЖНЫЙ КРУГ",0xa9d2e7);
+    }else if(spell.w==="silence"&&h.abilityW<=0&&target){
+      const enemy=nearby.find(e=>e.type==="hero")||target;enemy.silenceTimer=2.4;h.abilityW=13;this.floatText(enemy,"НЕМOТА",0xc6a0d8);
+    }else if(spell.w==="echo"&&h.abilityW<=0){
+      h.echoTimer=5;h.abilityW=12;this.floatText(h,"ЭХО АТАКИ",0xc9aae4);
+    }else if(spell.w==="lifesteal"&&h.abilityW<=0){
+      h.lifesteal=Math.max(h.lifesteal||0,.18);h.lifestealTimer=5;h.abilityW=13;this.floatText(h,"КРОВАВЫЙ ГОЛОД",0xd88983);
+    }else if(spell.w==="poison"&&h.abilityW<=0&&target){
+      this.areaDamage(h,target,90,h.damage*1.1*power,"poison");h.abilityW=12;this.floatText(target,"ЯДОВИТЫЙ ТУМАН",0xaac66e);
+    }else if(spell.w==="execute"&&h.abilityW<=0&&target&&target.hp/target.maxHp<.65){
+      this.damage(h,target,h.damage*1.8*power);h.abilityW=12;this.floatText(target,"ПРИГОВОР",0xffd77e);
+    }else if(spell.w==="mark"&&h.abilityW<=0&&target){
+      target.markTimer=4;target.damageTakenMultiplier=1.3;h.abilityW=11;this.floatText(target,"ЗНАК",0xe2c36e);
+    }else if(spell.w==="drain"&&h.abilityW<=0&&target){
+      this.damage(h,target,h.damage*.9*power);this.heal(h,h.damage*.55);h.abilityW=10;this.floatText(h,"ОТТОК",0xb6a1d8);
+    }else if(spell.w==="frost"&&h.abilityW<=0&&target){
+      nearby.slice(0,3).forEach(e=>{e.slowTimer=2.5;e.moveFactor=.6;});h.abilityW=12;this.floatText(h,"МОРОЗ",0x9dd8ed);
+    }
   }
   thinkTowers(){
     for(const tower of [this.playerTower,this.enemyTower]){
@@ -299,7 +348,7 @@ export class ArenaScene extends Phaser.Scene{
     }
     const d=dist(h,target),reach=h.range+target.radius+7;
     if(d>reach){this.moveToward(h,target,dt);return;}
-    if(h.attackTimer<=0){h.attackTimer=h.attackCd;this.damage(h,target,h.damage);this.flashLine(h,target);}
+    if(h.attackTimer<=0){h.attackTimer=h.attackCd;const hit=h.damage*(h.echoTimer>0?1.45:1);this.damage(h,target,hit);if(h.echoTimer>0)h.echoTimer=0;this.flashLine(h,target);}
     if(target.type==="neutral"&&target.hp<target.maxHp*0.2)this.log(h.label+" завершает лесной лагерь.");
   }
   minionStep(u,dt){
@@ -327,7 +376,7 @@ export class ArenaScene extends Phaser.Scene{
     const dx=target.x-u.x,dy=target.y-u.y,len=Math.hypot(dx,dy)||1;
     const forward=Math.sign(dx)*Math.min(1,Math.abs(dx)/len);
     const vertical=dy/len;
-    u.x=clamp(u.x+forward*u.speed*dt,12,988);
+    u.x=clamp(u.x+forward*u.speed*(u.moveFactor||1)*dt,12,988);
     u.y=clamp(u.y+vertical*u.speed*dt*0.72,-150,150);
   }
   towerStep(tower,dt){
@@ -447,7 +496,7 @@ export class ArenaScene extends Phaser.Scene{
     let d=Math.max(0,amount);
     if(target.shield>0){const absorbed=Math.min(target.shield,d);target.shield-=absorbed;d-=absorbed;}
     const reduction=clamp((target.damageReduction||0)+(target.itemDefense||0),0,0.75);
-    d*=1-reduction;
+    d*=1-reduction;d*=target.damageTakenMultiplier||1;
     target.hp-=d;
     if(target.g)this.floatText(target,"-"+Math.round(d),0xffd77e);
     if(source?.type==="hero"&&source.lifesteal>0&&d>0)this.heal(source,d*source.lifesteal);
