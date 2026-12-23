@@ -189,7 +189,7 @@ class AscensionApp{
     this.startArena({stage:1,team:["guard"],gold:35,tutorial:true,meta:{}});
   }
   startNewRun(){
-    this.run={stage:1,gold:C.ECONOMY.startGold+(this.save.meta.startingGold||0)*25,completedStages:0,bossesKilled:0,wavesCleared:0,essenceEarned:0};
+    this.run={stage:1,gold:C.ECONOMY.startGold+(this.save.meta.startingGold||0)*25,completedStages:0,bossesKilled:0,wavesCleared:0,totalWaves:0,essenceEarned:0,heroItems:{}};
     this.persist();this.startArena({stage:1});
   }
   resumeRun(){if(!this.run){this.startNewRun();return;}this.startArena({stage:this.run.stage||1});}
@@ -198,7 +198,8 @@ class AscensionApp{
     const stage=options.stage||this.run?.stage||1;
     const session={
       stage,team:options.team||this.save.team,meta:this.save.meta,
-      tutorial:!!options.tutorial,gold:options.gold??this.run?.gold??C.ECONOMY.startGold
+      tutorial:!!options.tutorial,gold:options.gold??this.run?.gold??C.ECONOMY.startGold,
+      waveOffset:this.run?.totalWaves||0,heroItems:this.run?.heroItems||{}
     };
     window.__ASCENSION_SESSION__=session;
     if(!this.arenaGame){
@@ -261,7 +262,7 @@ class AscensionApp{
   onArenaWin(result){
     if(this.resultHandled)return;this.resultHandled=true;
     const stage=result.stage||this.run?.stage||1;
-    if(this.run){this.run.completedStages++;this.run.bossesKilled++;this.run.wavesCleared+=result.waves||0;}
+    if(this.run){this.run.completedStages++;this.run.bossesKilled++;this.run.wavesCleared+=result.waves||0;this.run.totalWaves=(this.run.totalWaves||0)+(result.waves||0);}
     this.save.essence+=C.ECONOMY.stageEssence+C.ECONOMY.bossEssence;
     this.run.essenceEarned=(this.run.essenceEarned||0)+C.ECONOMY.stageEssence+C.ECONOMY.bossEssence;
     this.persist();this.updateTop();
@@ -332,7 +333,7 @@ class AscensionApp{
     if(this.run.gold<item.cost){this.toast("Недостаточно золота.");return;}
     if(hero.items?.includes(item.key)){this.toast("Этот предмет уже куплен.");return;}
     if((hero.items?.length||0)>=3){this.toast("У героя заполнен инвентарь.");return;}
-    this.run.gold-=item.cost;this.arenaScene.applyItemToHero(hero,item);
+    this.run.gold-=item.cost;this.run.heroItems ||= {};this.run.heroItems[this.selectedShopHero] ||= [];this.run.heroItems[this.selectedShopHero].push(item.key);this.arenaScene.applyItemToHero(hero,item);
     this.persist();this.updateTop();this.renderShop();this.refreshBattleUI();
     this.toast(item.name+" куплен для "+hero.label+".");
   }
