@@ -1,0 +1,534 @@
+import {CONFIG as C} from "./config.js";
+import {chooseTarget,shouldRetreat,getWaveComposition,cursorDamage,canFarmNeutral} from "./rules.js";
+import {playTone} from "./audio.js";
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const alive=u=>u && u.alive!==false && u.hp>0;
+const SIDE_DIR={L:1,R:-1};
+const stageNames=["Забытый тракт","Болотная гряда","Каменный круг","Чертоги Нави"];
+const colors={L:0x83a96e,R:0xb65f55,neutral:0x9b865d,gold:0xe4c66e,blue:0x8eb8d9};
+
+export class ArenaScene extends Phaser.Scene{
+  constructor(){super({key:"ArenaScene"});this.units=[];this.effects=[];this.zones=[];this.sparks=[];this.wave=0;this.nextWave=0;this.aiClock=0;this.towerClock=0;this.hudClock=0;this.bossClock=0;this.cursorClock=0;this.pointerWorld={x:500,y:0};this.cursorTarget=null;this.cursorLock=0;this.cursorStun=0;this.paused=false;this.speed=1;this.finished=false;}
+  init(data){this.session=data.session||window.__ASCENSION_SESSION__||{};}
+  create(){
+    this.parent=document.getElementById("game");
+    this.W=1280;this.H=720;
+    this.world=this.add.container(0,0);
+    this.bg=this.add.graphics();this.world.add(this.bg);this.drawMap();
+    this.unitLayer=this.add.container(0,0);this.fxLayer=this.add.container(0,0);
+    this.camera=this.cameras.main;this.camera.setBackgroundColor("#0d160f");
+    this.spawnBases();this.spawnHeroes();this.spawnCamps();
+    this.waveLimit=C.PROGRESSION.wavesPerStage[(this.session.stage||1)-1]||3;
+    this.nextWave=3;
+    this.input.on("pointermove",p=>this.setPointer(p));
+    this.input.on("pointerdown",p=>this.pointerDown(p));
+    this.input.mouse.disableContextMenu();
+    this.scale.on("resize",()=>this.resizeCanvas());
+    this.resizeCanvas();
+    this.events.once("shutdown",()=>this.cleanup());
+    this.publishStats();
+    if(window.AscensionApp?.onArenaReady) window.AscensionApp.onArenaReady(this);
+  }
+  cleanup(){this.input.removeAllListeners();if(this.parent)this.parent.innerHTML="";}
+  resizeCanvas(){
+    const canvas=this.game.canvas; if(!canvas)return;
+    canvas.style.width="100%";canvas.style.height="100%";canvas.style.objectFit="contain";
+  }
+  iso(x,y,z=0){return {x:640+(x-500)*0.91+y*0.38,y:344+y*0.27-(x-500)*0.13-z};}
+  drawMap(){
+    const g=this.bg;g.clear();
+    g.fillStyle(0x17241a,1);g.fillRect(0,0,1280,720);
+    // Outer marsh and forest bands.
+    for(let i=0;i<42;i++){
+      const x=(i*173)%1280,y=(i*97)%720;
+      g.fillStyle(i%3===0?0x1d3323:0x203827,0.65);g.fillEllipse(x,y,34+(i%4)*8,18+(i%3)*7);
+      g.fillStyle(0x34472d,0.32);g.fillEllipse(x-4,y-5,14,7);
+    }
+    // Isometric lane: wide readable dirt path.
+    const corners=[this.iso(0,-95),this.iso(1000,-95),this.iso(1000,95),this.iso(0,95)];
+    g.fillStyle(0x3c382b,1);g.beginPath();g.moveTo(corners[0].x,corners[0].y);corners.slice(1).forEach(p=>g.lineTo(p.x,p.y));g.closePath();g.fillPath();
+    const inner=[this.iso(0,-64),this.iso(1000,-64),this.iso(1000,64),this.iso(0,64)];
+    g.fillStyle(0x554633,1);g.beginPath();g.moveTo(inner[0].x,inner[0].y);inner.slice(1).forEach(p=>g.lineTo(p.x,p.y));g.closePath();g.fillPath();
+    // Path tiles and stones are decorative, never colliders.
+    for(let x=28;x<1000;x+=42){
+      const p=this.iso(x,(Math.floor(x/42)%2?20:-20));g.fillStyle(0x6a5940,0.32);g.fillRect(p.x-5,p.y-2,10,4);
+    }
+    g.lineStyle(2,0xd7bd77,0.22);const a=this.iso(0,0),b=this.iso(1000,0);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.strokePath();
+    // Jungle pockets.
+    for(const side of [-1,1]) for(let i=0;i<18;i++){
+      const x=70+(i*49)%860,y=side*(130+(i%3)*27),p=this.iso(x,y);
+      g.fillStyle(i%4===0?0x5b4835:0x25462d,0.9);g.fillCircle(p.x,p.y,9+(i%3)*3);
+      g.fillStyle(0x496b3b,0.8);g.fillCircle(p.x-3,p.y-7,7+(i%4));
+    }
+    // Camp marker stones.
+    C.ARENA.campPositions.forEach((v,i)=>{const p=this.iso(v.x,v.y);g.fillStyle(0x766344,0.9);g.fillCircle(p.x,p.y,20);g.lineStyle(2,0xe3c16c,0.8);g.strokeCircle(p.x,p.y,21);});
+    // Day/night swamp ambience with flat low-cost shapes.
+    for(let i=0;i<8;i++){const p=this.iso(90+i*145,(i%2?70:-70));g.fillStyle(0x9eae76,0.05);g.fillCircle(p.x,p.y,32);}
+  }
+  addUnit(data){
+    const u={id:"u"+(this._id=(this._id||0)+1),alive:true,attackTimer:0,thinkTimer:0,abilityQ:2,abilityW:4,regen:0,shield:0,shieldTimer:0,retreat:false,targetId:null,bless:0,stun:0,respawn:0,items:[], ...data};
+    this.units.push(u);
+    u.g=this.add.graphics();this.unitLayer.add(u.g);
+    return u;
+  }
+  spawnBases(){
+    const stage=this.session.stage||1,meta=this.session.meta||{};
+    const hpMult=1+(meta.towerHealth||0)*0.05;
+    this.playerThrone=this.addUnit({side:"L",type:"throne",x:28,y:0,hp:Math.round(C.PROGRESSION.throneHp[stage-1]*hpMult),maxHp:Math.round(C.PROGRESSION.throneHp[stage-1]*hpMult),damage:0,range:0,radius:28,team:"player",label:"Трон"});
+    this.playerTower=this.addUnit({side:"L",type:"tower",x:100,y:0,hp:Math.round(C.PROGRESSION.towerHp[stage-1]*hpMult),maxHp:Math.round(C.PROGRESSION.towerHp[stage-1]*hpMult),damage:C.ARENA.towerDamage,range:C.ARENA.towerRange,radius:22,team:"player",attackCd:C.ARENA.towerCd,label:"Башня"});
+    this.enemyTower=this.addUnit({side:"R",type:"tower",x:900,y:0,hp:C.PROGRESSION.towerHp[stage-1],maxHp:C.PROGRESSION.towerHp[stage-1],damage:C.ARENA.towerDamage,range:C.ARENA.towerRange,radius:22,team:"enemy",attackCd:C.ARENA.towerCd,label:"Вражеская башня"});
+    this.enemyThrone=this.addUnit({side:"R",type:"throne",x:974,y:0,hp:1,maxHp:1,damage:0,range:0,radius:28,team:"enemy",label:"Вражеский трон",invulnerable:true});
+    this.boss=null;
+  }
+  spawnHeroes(){
+    const team=this.session.team||["guard","archer","healer"],side="L";
+    team.slice(0,3).forEach((key,i)=>{
+      const def=this.getDefinition(key),p=this.getStats(def);
+      const h=this.addUnit({...p,side,type:"hero",heroKey:key,role:def.role,x:145+i*34,y:(i-1)*25,team:"player",label:def.name,regen:2.2,range:p.range,attackCd:p.attackCd});
+      h.abilities={q:def.q,w:def.w};h.aiThink=0;
+    });
+  }
+  getDefinition(key){return C.HEROES.find(h=>h.key===key)||C.HEROES[0];}
+  getStats(def){
+    const role=C.ROLE_STATS[def.role]||C.ROLE_STATS.fighter;
+    const fallback=def.rarity==="free"?def:role;
+    return {role:def.role,hp:fallback.hp,maxHp:fallback.hp,damage:fallback.damage,range:fallback.range,speed:fallback.speed,attackCd:fallback.attackCd,color:Phaser.Display.Color.HexStringToColor(def.color).color};
+  }
+  spawnEnemyHeroes(){
+    const stage=this.session.stage||1,count=C.PROGRESSION.enemyHeroWaves[stage-1]||2;
+    const keys=C.ENEMY_HEROES.slice((stage-1)*2,(stage-1)*2+count);
+    keys.forEach((key,i)=>{
+      if(this.units.some(u=>u.type==="hero"&&u.side==="R"&&u.heroKey===key&&u.alive))return;
+      const def=this.getDefinition(key),p=this.getStats(def);
+      const h=this.addUnit({...p,side:"R",type:"hero",heroKey:key,role:def.role,x:855-i*24,y:(i-1)*23,team:"enemy",label:def.name,regen:1.4});
+      h.abilities={q:def.q,w:def.w};
+    });
+  }
+  spawnCamps(){
+    C.ARENA.campPositions.forEach((pos,i)=>{
+      const camp=this.addUnit({side:"N",type:"camp",x:pos.x,y:pos.y,hp:1,maxHp:1,damage:0,range:0,radius:20,label:"Лесной лагерь "+(i+1),campIndex:i});
+      camp.g.setVisible(false);
+      for(let n=0;n<C.ARENA.campGuardCount;n++){
+        const guard=this.addUnit({side:"N",type:"neutral",x:pos.x+(n?18:-18),y:pos.y+(n?12:-12),hp:C.ARENA.campGuardHp,maxHp:C.ARENA.campGuardHp,damage:C.ARENA.campGuardDamage,range:C.ARENA.campGuardRange,speed:C.ARENA.campGuardSpeed,attackCd:C.ARENA.campGuardCd,radius:12,team:"neutral",campIndex:i,label:"Болотный страж"});
+        guard.anchor={x:pos.x,y:pos.y};guard.awake=false;
+      }
+    });
+  }
+  spawnWave(){
+    if(this.wave>=this.waveLimit||this.finished)return;
+    this.wave++;const comp=getWaveComposition(this.wave);
+    for(const side of ["L","R"]){
+      const x=side==="L"?115:885;
+      for(let i=0;i<comp.melee;i++)this.spawnMinion(side,"melee",x+(side==="L"?-i*15:i*15),(-1+i)*18);
+      for(let i=0;i<comp.ranged;i++)this.spawnMinion(side,"ranged",x+(side==="L"?-45:45),8);
+      if(comp.fortified)this.spawnMinion(side,"fortified",x+(side==="L"?-68:68),-12);
+    }
+    if(this.wave===2||this.wave===this.waveLimit-1)this.spawnEnemyHeroes();
+    this.nextWave=C.ARENA.waveInterval;
+    this.log("Волна "+this.wave+": "+comp.melee+" бойца, "+comp.ranged+" стрелок"+(comp.fortified?" и укреплённый миньон":""));
+    playTone(comp.fortified?170:270,0.12,comp.fortified?"sawtooth":"square",0.025);
+    this.publishStats();
+  }
+  spawnMinion(side,type,x,y){
+    const key=type==="fortified"?"fortified":type;
+    const p=key==="fortified"?{hp:C.ARENA.fortifiedHp,damage:C.ARENA.fortifiedDamage,speed:C.ARENA.fortifiedSpeed,range:C.ARENA.fortifiedRange,attackCd:C.ARENA.fortifiedCd,radius:15}
+      :key==="ranged"?{hp:C.ARENA.rangedHp,damage:C.ARENA.rangedDamage,speed:C.ARENA.rangedSpeed,range:C.ARENA.rangedRange,attackCd:C.ARENA.rangedCd,radius:10}
+      :{hp:C.ARENA.meleeHp,damage:C.ARENA.meleeDamage,speed:C.ARENA.meleeSpeed,range:C.ARENA.meleeRange,attackCd:C.ARENA.meleeCd,radius:12};
+    const u=this.addUnit({side,type:key,x,y,hp:p.hp,maxHp:p.hp,...p,team:side==="L"?"player":"enemy",label:key==="fortified"?"Укреплённый миньон":key==="ranged"?"Дальний миньон":"Боец"});
+    return u;
+  }
+  update(time,delta){
+    if(this.finished)return;
+    if(this.paused)return;
+    const dt=Math.min(C.ARENA.fixedMaxDt,delta/1000)*this.speed;
+    if(dt<=0)return;
+    this.elapsed=(this.elapsed||0)+dt;
+    this.updateTimers(dt);
+    this.nextWave-=dt;
+    if(this.nextWave<=0&&this.wave<this.waveLimit)this.spawnWave();
+    this.aiClock-=dt;this.towerClock-=dt;this.bossClock-=dt;this.cursorClock-=dt;this.hudClock-=dt;
+    if(this.aiClock<=0){this.aiClock=C.ARENA.aiThink;this.thinkHeroes();}
+    if(this.towerClock<=0){this.towerClock=C.ARENA.towerThink;this.thinkTowers();}
+    this.moveAndAttack(dt);
+    this.updateBoss(dt);
+    this.updateCursor(dt);
+    this.updateEffects(dt);
+    this.checkEndConditions();
+    this.drawUnits();
+    if(this.hudClock<=0){this.hudClock=C.ARENA.hudUpdate;this.publishStats();}
+  }
+  updateTimers(dt){
+    for(const u of this.units){
+      if(u.alive===false&&u.type==="hero"&&u.team==="player"){
+        u.respawn-=dt;if(u.respawn<=0){u.alive=true;u.hp=u.maxHp;u.x=145;u.y=(Math.random()-.5)*35;u.retreat=false;this.log(u.label+" возвращается на линию.");}
+        continue;
+      }
+      if(!alive(u))continue;
+      u.attackTimer=Math.max(0,u.attackTimer-dt);u.abilityQ=Math.max(0,u.abilityQ-dt);u.abilityW=Math.max(0,u.abilityW-dt);
+      u.shieldTimer=Math.max(0,(u.shieldTimer||0)-dt);if(u.shieldTimer<=0)u.shield=0;
+      u.bless=Math.max(0,(u.bless||0)-dt);u.stun=Math.max(0,(u.stun||0)-dt);
+      const regen=(u.regen||0)*(u.bless>0?1.2:1)*dt;
+      u.hp=Math.min(u.maxHp,u.hp+regen);
+      if(u.poison){u.poison.time-=dt;u.hp-=u.poison.dps*dt;if(u.poison.time<=0)u.poison=null;if(u.hp<=0)this.kill(u,null,false);}
+    }
+  }
+  enemies(side){return this.units.filter(u=>alive(u)&&u.side!=="N"&&u.side!==side&&u.type!=="camp"&&!u.invulnerable);}
+  allies(side){return this.units.filter(u=>alive(u)&&u.side===side);}
+  nearestThreat(hero){
+    return this.enemies(hero.side).filter(e=>e.type==="hero"&&dist(hero,e)<C.AI.supportRange)
+      .sort((a,b)=>dist(hero,a)-dist(hero,b))[0]||null;
+  }
+  thinkHeroes(){
+    const heroes=this.units.filter(u=>alive(u)&&u.type==="hero");
+    for(const h of heroes){
+      if(h.stun>0)continue;
+      if(shouldRetreat(h)){h.retreat=true;}else if(h.retreat&&h.hp/h.maxHp>C.AI.recoverAt)h.retreat=false;
+      if(h.retreat){h.targetId=null;continue;}
+      const sideAllies=this.allies(h.side),alliedCreeps=sideAllies.filter(u=>["melee","ranged","fortified"].includes(u.type));
+      const threats=this.enemies(h.side).filter(e=>e.type==="hero"&&dist(h,e)<C.AI.supportRange);
+      const hurtAlly=sideAllies.filter(a=>a.type==="hero"&&a.hp/a.maxHp<0.58).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+      this.useAbilities(h,hurtAlly,threats);
+      let candidates=this.enemies(h.side).filter(e=>dist(h,e)<=C.AI.aggroRange);
+      const structure=this.enemyStructure(h.side);
+      const camp= this.units.filter(u=>u.type==="neutral"&&alive(u)&&Math.abs(u.y)<C.AI.jungleMaxOffset);
+      const nearestEnemy= candidates.length?Math.min(...candidates.map(e=>dist(h,e))):Infinity;
+      const neutral=camp.sort((a,b)=>dist(h,a)-dist(h,b))[0];
+      if(neutral&&canFarmNeutral({hero:h,neutral,enemyDistance:nearestEnemy,nextWaveIn:this.nextWave,combat:candidates.length>0&&nearestEnemy<160})){
+        if(neutral.awake||nearestEnemy>200)candidates.push(neutral);
+      }
+      if(structure&&dist(h,structure)<=C.AI.aggroRange)candidates.push(structure);
+      const selected=chooseTarget(h,candidates,{aggroRange:C.AI.aggroRange,alliedCreeps,allowNeutral:nearestEnemy>200,enemyDistance:nearestEnemy,allyUnderThreat:!!hurtAlly,threatenedAllyId:hurtAlly?.id,nearbyEnemyCount:candidates.filter(e=>e.side!==h.side).length});
+      h.targetId=selected?.id||null;
+    }
+  }
+  enemyStructure(side){
+    if(side==="L"){
+      if(alive(this.enemyTower))return this.enemyTower;
+      if(this.boss&&alive(this.boss))return this.boss;
+      return this.enemyThrone;
+    }
+    if(alive(this.playerTower))return this.playerTower;
+    return this.playerThrone;
+  }
+  useAbilities(h,hurtAlly,threats){
+    const key=h.heroKey,spell=h.abilities||{};
+    const enemies=this.enemies(h.side);
+    if(spell.q==="shield"&&h.abilityQ<=0&&threats.length){h.shield=0.3;h.shieldTimer=3;h.abilityQ=10;this.floatText(h,"ЩИТ",0x9dc4ff);playTone(360,.08,"triangle",.02);}
+    else if(spell.q==="heal"&&h.abilityQ<=0&&hurtAlly){this.heal(hurtAlly,58);h.abilityQ=5;this.floatText(h,"ИСЦЕЛЕНИЕ",0x9df0a3);}
+    else if(spell.q==="bless"&&h.abilityQ<=0&&hurtAlly){hurtAlly.bless=4;h.abilityQ=11;this.floatText(hurtAlly,"БЛАГОСЛОВЕНИЕ",0xd8d39c);}
+    else if(spell.q==="volley"&&h.abilityQ<=0&&enemies.filter(e=>dist(h,e)<h.range+45).length>=2){
+      const ts=enemies.filter(e=>dist(h,e)<h.range+45).sort((a,b)=>dist(h,a)-dist(h,b)).slice(0,3);
+      ts.forEach(t=>this.damage(h,t,h.damage*.72));h.abilityQ=7;this.floatText(h,"ЗАЛП",0xb7e6a3);
+    }else if(spell.q==="pierce"&&h.abilityQ<=0){
+      const ts=enemies.filter(e=>e.side!== "N"&&Math.abs(e.x-h.x)<125&&Math.abs(e.y-h.y)<50).slice(0,4);
+      if(ts.length){ts.forEach(t=>this.damage(h,t,h.damage*1.35));h.abilityQ=6;this.floatText(h,"ПРОКОЛ",0xe7bd83);}
+    }else if((spell.q==="bomb"||spell.q==="poison")&&h.abilityQ<=0){
+      const t=enemies.filter(e=>dist(h,e)<h.range+30).sort((a,b)=>dist(h,a)-dist(h,b))[0];
+      if(t){this.areaDamage(h,t,100,h.damage*1.65,spell.q);h.abilityQ=8;this.floatText(h,spell.q==="bomb"?"БОМБА":"ОТРАВА",0xd4a1d9);}
+    }else if(spell.q==="dash"&&h.abilityQ<=0&&threats.length){h.x+=SIDE_DIR[h.side]*42;h.abilityQ=9;this.floatText(h,"РЫВОК",0xe1bb88);}
+    if(spell.w==="taunt"&&h.abilityW<=0&&threats.length>=1){threats.forEach(t=>{t.forcedTarget=h.id;t.forcedTimer=1.5;});h.abilityW=12;this.floatText(h,"НАСМЕШКА",0xe7a49d);}
+    else if(spell.w==="retreat"&&h.abilityW<=0&&threats.some(t=>dist(h,t)<72)){h.x-=SIDE_DIR[h.side]*65;h.abilityW=8;this.floatText(h,"ОТСКОК",0xb5e8b3);}
+    else if(spell.w==="dash"&&h.abilityW<=0&&h.targetId){h.x+=SIDE_DIR[h.side]*48;h.abilityW=8;}
+    else if(spell.w==="mine"&&h.abilityW<=0&&enemies.length){const t=enemies.sort((a,b)=>dist(h,a)-dist(h,b))[0];this.effects.push({type:"mine",x:t.x,y:t.y,side:h.side,time:7,owner:h.id,damage:h.damage*1.35});h.abilityW=12;this.floatText(h,"МИНА",0xd1a0d4);}
+  }
+  thinkTowers(){
+    for(const tower of [this.playerTower,this.enemyTower]){
+      if(!alive(tower))continue;
+      const targets=this.enemies(tower.side).filter(e=>dist(tower,e)<=tower.range);
+      const minions=targets.filter(t=>["melee","ranged","fortified"].includes(t.type));
+      const target=(minions.length?minions:targets).sort((a,b)=>dist(tower,a)-dist(tower,b))[0];
+      tower.targetId=target?.id||null;
+    }
+  }
+  moveAndAttack(dt){
+    for(const u of this.units){
+      if(!alive(u)||u.stun>0)continue;
+      if(u.type==="hero"){this.heroStep(u,dt);continue;}
+      if(["melee","ranged","fortified","neutral"].includes(u.type)){this.minionStep(u,dt);continue;}
+      if(u.type==="tower"){this.towerStep(u,dt);continue;}
+      if(u.type==="boss"){this.bossAttackStep(u,dt);}
+    }
+    // Timed neutral camp wake and retreat leash.
+    for(const u of this.units.filter(x=>x.type==="neutral"&&alive(x))){
+      const intruder=this.units.filter(x=>alive(x)&&x.side!=="N"&&dist(x,u)<125).sort((a,b)=>dist(a,u)-dist(b,u))[0];
+      if(intruder){u.awake=true;u.targetId=intruder.id;}
+      if(u.awake&&!intruder&&u.anchor&&dist(u,u.anchor)>60){u.x+=(u.anchor.x-u.x)*dt*1.5;u.y+=(u.anchor.y-u.y)*dt*1.5;}
+    }
+    for(const e of this.effects.filter(x=>x.type==="mine"&&x.time>0)){
+      e.time-=dt;const target=this.units.find(u=>alive(u)&&u.side!==e.side&&u.side!=="N"&&dist(u,e)<22);
+      if(target){this.damage({side:e.side,damage:e.damage},target,e.damage);e.time=0;}
+    }
+  }
+  heroStep(h,dt){
+    if(h.retreat){
+      const home=h.side==="L"?145:855;h.x+=clamp(home-h.x,-1,1)*h.speed*dt;h.y+=(0-h.y)*dt*1.4;return;
+    }
+    const target=this.units.find(u=>u.id===h.targetId&&alive(u));
+    if(!target){const objective=this.enemyStructure(h.side);if(!objective)return;this.moveToward(h,objective,dt);return;}
+    const d=dist(h,target),reach=h.range+target.radius+7;
+    if(d>reach){this.moveToward(h,target,dt);return;}
+    if(h.attackTimer<=0){h.attackTimer=h.attackCd;this.damage(h,target,h.damage);this.flashLine(h,target);}
+    if(target.type==="neutral"&&target.hp<target.maxHp*0.2)this.log(h.label+" завершает лесной лагерь.");
+  }
+  minionStep(u,dt){
+    if(u.type==="neutral"){
+      const target=this.units.find(x=>x.id===u.targetId&&alive(x));
+      if(!u.awake||!target){u.targetId=null;return;}
+      this.attackOrMove(u,target,dt);return;
+    }
+    const enemies=this.enemies(u.side);
+    const target=enemies.filter(e=>dist(u,e)<=u.range+e.radius+34).sort((a,b)=>dist(u,a)-dist(u,b))[0];
+    if(target){this.attackOrMove(u,target,dt);return;}
+    const objective=this.enemyStructure(u.side);
+    if(!objective)return;
+    this.moveToward(u,objective,dt);
+    if(dist(u,objective)<=u.range+objective.radius+8)this.attackOrMove(u,objective,dt);
+  }
+  attackOrMove(u,target,dt){
+    if(!target||!alive(target))return;
+    const d=dist(u,target),reach=u.range+target.radius+4;
+    if(d>reach){this.moveToward(u,target,dt);return;}
+    if(u.attackTimer<=0){u.attackTimer=u.attackCd;this.damage(u,target,u.damage);this.flashLine(u,target);}
+  }
+  moveToward(u,target,dt){
+    const dir=SIDE_DIR[u.side]||Math.sign(target.x-u.x);
+    const dx=target.x-u.x,dy=target.y-u.y,len=Math.hypot(dx,dy)||1;
+    const forward=Math.sign(dx)*Math.min(1,Math.abs(dx)/len);
+    const vertical=dy/len;
+    u.x=clamp(u.x+forward*u.speed*dt,12,988);
+    u.y=clamp(u.y+vertical*u.speed*dt*0.72,-150,150);
+  }
+  towerStep(tower,dt){
+    const target=this.units.find(u=>u.id===tower.targetId&&alive(u));
+    if(!target||dist(tower,target)>tower.range){return;}
+    if(tower.attackTimer<=0){tower.attackTimer=tower.attackCd;this.damage(tower,target,tower.damage);this.flashLine(tower,target);}
+  }
+  bossAttackStep(b,dt){
+    if(b.stun>0)return;
+    if(b.attackTimer<=0){
+      const target=this.units.filter(u=>alive(u)&&u.side==="L"&&(u.type==="hero"||u.type==="melee"||u.type==="ranged"||u.type==="fortified")).sort((a,b2)=>dist(b,a)-dist(b,b2))[0];
+      if(target){b.attackTimer=1.8;this.damage(b,target,b.damage);this.flashLine(b,target);}
+    }
+  }
+  updateBoss(dt){
+    const stage=this.session.stage||1;
+    if(this.wave>=this.waveLimit&&!this.boss&& !alive(this.enemyTower)){
+      const leftovers=this.units.some(u=>alive(u)&&u.side==="R"&&["melee","ranged","fortified","hero"].includes(u.type));
+      if(!leftovers)this.spawnBoss(stage);
+    }
+    if(!this.boss||!alive(this.boss))return;
+    this.boss.castTimer-=dt;this.boss.sparkTimer-=dt;this.boss.strikeTimer-=dt;
+    if(this.boss.castTimer<=0&&!this.zones.length){
+      this.boss.castTimer=C.ARENA.castInterval;
+      const targets=this.units.filter(u=>alive(u)&&u.side==="L"&&u.type==="hero");
+      const center=targets.length?targets.reduce((s,u)=>s+u.x,0)/targets.length:500;
+      const zone={type:"cast",x:clamp(center,300,910),y:(Math.random()-.5)*50,r:C.ARENA.castRadius,t:C.ARENA.castDuration,dur:C.ARENA.castDuration,side:"R"};
+      this.zones.push(zone);this.log("Босс заряжает удар — нажми на красную область!");
+      playTone(155,.3,"sawtooth",.045);
+    }
+    if(this.boss.sparkTimer<=0&&!this.sparks.length){
+      this.boss.sparkTimer=C.ARENA.sparkInterval;
+      const s={type:"spark",x:820+Math.random()*110,y:(Math.random()-.5)*95,r:15,t:C.ARENA.sparkLife,dur:C.ARENA.sparkLife,hp:65,maxHp:65};
+      this.sparks.push(s);this.log("Босс создал искру. Уничтожь её касанием!");
+    }
+    if(this.boss.strikeTimer<=0&&!this.boss.cursorStrike){
+      this.boss.strikeTimer=C.ARENA.cursorStrikeInterval;
+      this.boss.cursorStrike={x:this.pointerWorld.x,y:this.pointerWorld.y,t:C.ARENA.cursorStrikeDuration,dur:C.ARENA.cursorStrikeDuration,r:C.ARENA.cursorStrikeRadius};
+      this.log("Босс нацелился на курсор — смести указатель до удара!");
+    }
+    for(const z of [...this.zones]){
+      z.t-=dt;if(z.t<=0){this.zones=this.zones.filter(x=>x!==z);this.resolveCast(z);}
+    }
+    for(const s of [...this.sparks]){
+      s.t-=dt;if(s.t<=0){this.sparks=this.sparks.filter(x=>x!==s);this.boss.hp=Math.min(this.boss.maxHp,this.boss.hp+C.ARENA.sparkBossHeal);this.boss.shield=(this.boss.shield||0)+C.ARENA.sparkBossShield;this.log("Искра усилила босса: щит и регенерация.");}
+    }
+    if(this.boss.cursorStrike){
+      const z=this.boss.cursorStrike;z.t-=dt;
+      if(z.t<=0){const d=Math.hypot(this.pointerWorld.x-z.x,this.pointerWorld.y-z.y);if(d<z.r){this.cursorStun=C.ARENA.cursorStunDuration+(this.session.meta?.cursorControl||0)*.1;this.log("Курсор оглушён!");}this.boss.cursorStrike=null;}
+    }
+  }
+  spawnBoss(stage){
+    const hp=C.PROGRESSION.bossHp[stage-1];
+    this.boss=this.addUnit({side:"R",type:"boss",x:965,y:0,hp,maxHp:hp,damage:C.PROGRESSION.bossDamage[stage-1],range:74,radius:38,attackCd:1.8,team:"enemy",label:["Костяной жрец","Болотная матерь","Страж камня","Князь Нави"][stage-1],shield:0});
+    this.boss.castTimer=3;this.boss.sparkTimer=6;this.boss.strikeTimer=9;
+    this.log("Босс вышел на линию. Разрушь его, чтобы завершить этап.");
+    this.publishStats();
+  }
+  resolveCast(zone){
+    this.units.filter(u=>alive(u)&&u.side==="L"&&(u.type==="hero"||["melee","ranged","fortified"].includes(u.type))&&dist(u,zone)<zone.r).forEach(u=>this.damage(this.boss,u,C.ARENA.castDamage));
+    this.addTextAt(zone.x,zone.y,"УДАР!",0xff776c);playTone(95,.25,"sawtooth",.05);
+  }
+  updateCursor(dt){
+    this.cursorLock=Math.max(0,this.cursorLock-dt);this.cursorStun=Math.max(0,this.cursorStun-dt);
+    if(this.cursorStun>0)return;
+    this.cursorClock-=dt;if(this.cursorClock>0)return;
+    const pointer=this.input.activePointer;
+    let target=null;
+    if(this.cursorLock>0&&this.cursorTarget)target=this.units.find(u=>u.id===this.cursorTarget&&alive(u));
+    if(!target)target=this.units.filter(u=>alive(u)&&u.side==="R"&&u.type!=="throne"&&["hero","melee","ranged","fortified","tower","boss"].includes(u.type))
+      .filter(u=>this.pointerWorld&&this.pointHit(this.pointerWorld,u,28))
+      .sort((a,b)=>dist(this.pointerWorld,a)-dist(this.pointerWorld,b))[0];
+    if(target){
+      this.cursorClock=Math.max(.08,C.ARENA.cursorCd/(1+(this.session.meta?.cursorSpeed||0)*.025));
+      this.cursorTarget=target.id;
+      const dmg=cursorDamage(target,this.session.meta?.cursorDamage||0);
+      this.damage({side:"L",type:"cursor",damage:dmg},target,dmg,true);
+    }else this.cursorClock=.08;
+  }
+  pointHit(p,u,pad=0){const q=this.iso(u.x,u.y);return Math.hypot(p.x-q.x,p.y-(q.y-12))<(u.radius*1.1+pad);}
+  setPointer(p){const q=this.pointerToWorld(p);if(q)this.pointerWorld=q;}
+  pointerToWorld(pointer){
+    const x=pointer.x,y=pointer.y;
+    // Inverse of the lane projection with y constrained to the arena plane.
+    const sx=(x-640),sy=y-344;
+    const worldX=500+(sx-.38*(sy/.27))/(.91+.38*.13/.27);
+    const worldY=(sy+.13*(worldX-500))/.27;
+    return {x:clamp(worldX,0,1000),y:clamp(worldY,-170,170)};
+  }
+  pointerDown(p){
+    this.setPointer(p);
+    if(this.cursorStun>0)return;
+    const world=this.pointerWorld;
+    const zone=this.zones.find(z=>Math.hypot(world.x-z.x,world.y-z.y)<z.r*1.4);
+    if(zone){this.zones=this.zones.filter(z=>z!==zone);this.boss.stun=1.5;this.damage({side:"L",type:"cursor",damage:85},this.boss,85,true);this.addTextAt(zone.x,zone.y,"ПРЕРВАНО!",0x91e59a);playTone(830,.14,"square",.05);return;}
+    const spark=this.sparks.find(s=>Math.hypot(world.x-s.x,world.y-s.y)<38);
+    if(spark){spark.hp-=80;this.addTextAt(spark.x,spark.y,"-"+80,0xffdf8b);if(spark.hp<=0){this.sparks=this.sparks.filter(x=>x!==spark);this.addTextAt(spark.x,spark.y,"ИСКРА ПОГАСЛА",0x98e7a0);}return;}
+    const target=this.units.filter(u=>alive(u)&&u.side==="R"&&u.type!=="throne"&&["hero","melee","ranged","fortified","tower","boss"].includes(u.type))
+      .filter(u=>this.pointHit(world,u,32)).sort((a,b)=>dist(world,a)-dist(world,b))[0];
+    if(target){this.cursorTarget=target.id;this.cursorLock=C.ARENA.cursorTargetLock;this.log("Цель курсора: "+target.label);playTone(520,.035,"square",.02);}
+  }
+  damage(source,target,amount,byCursor=false){
+    if(!alive(target)||target.invulnerable)return;
+    let d=Math.max(0,amount);
+    if(target.shield>0){const absorbed=Math.min(target.shield,d);target.shield-=absorbed;d-=absorbed;}
+    const reduction=target.shield>0?0:(target.shieldTimer>0?.3:0);
+    d*=1-reduction;
+    target.hp-=d;
+    if(target.g)this.floatText(target,"-"+Math.round(d),0xffd77e);
+    if(target.hp<=0)this.kill(target,source,byCursor);
+  }
+  heal(target,amount){
+    if(!alive(target))return;
+    const restored=Math.min(amount,target.maxHp-target.hp);target.hp+=restored;
+    this.floatText(target,"+"+Math.round(restored),0x92e59b);
+  }
+  areaDamage(source,target,radius,damage,type){
+    this.units.filter(u=>alive(u)&&u.side!==source.side&&dist(u,target)<radius).forEach(u=>{this.damage(source,u,damage);if(type==="poison")u.poison={time:3,dps:damage*.12};});
+    this.effects.push({type:"impact",x:target.x,y:target.y,time:.3,side:source.side});
+  }
+  kill(u,source,byCursor){
+    if(!u||u.alive===false)return;
+    if(u.type==="hero"&&u.team==="player"){
+      u.alive=false;u.hp=0;u.respawn=C.ARENA.respawnTime;u.g.setVisible(false);this.log(u.label+" погибает — возрождение через 9 секунд.");return;
+    }
+    u.alive=false;u.hp=0;u.g.setVisible(false);
+    if(u.type==="melee"||u.type==="ranged"||u.type==="fortified"){
+      if(byCursor){const gold=Math.floor(C.ECONOMY.creepGoldMin+Math.random()*(C.ECONOMY.creepGoldMax-C.ECONOMY.creepGoldMin+1));window.AscensionApp?.onArenaEvent("gold",gold);}
+      return;
+    }
+    if(u.type==="hero"&&u.side==="R"){const gold=Math.floor(C.ECONOMY.enemyHeroGoldMin+Math.random()*(C.ECONOMY.enemyHeroGoldMax-C.ECONOMY.enemyHeroGoldMin+1));window.AscensionApp?.onArenaEvent("gold",gold);this.log("Вражеский герой повержен: +"+gold+" золота.");return;}
+    if(u.type==="neutral"){
+      const camp=this.units.filter(x=>x.type==="neutral"&&x.campIndex===u.campIndex);
+      if(camp.every(x=>!alive(x))){
+        const gold=C.ECONOMY.campGold;window.AscensionApp?.onArenaEvent("gold",gold);
+        this.log("Лесной лагерь очищен: +"+gold+" золота.");
+      }return;
+    }
+    if(u.type==="tower"&&u.side==="R"){this.log("Вражеская башня разрушена!");this.addTextAt(u.x,u.y,"БАШНЯ ПАЛА",0xffd77e);}
+    if(u.type==="boss"){const gold=Math.floor(C.ECONOMY.bossGoldMin+Math.random()*(C.ECONOMY.bossGoldMax-C.ECONOMY.bossGoldMin+1));window.AscensionApp?.onArenaEvent("gold",gold);this.finished=true;window.AscensionApp?.onArenaWin({stage:this.session.stage,waves:this.wave,boss:true});}
+    if(u.type==="throne"&&u.side==="L"){this.finished=true;window.AscensionApp?.onArenaLose({stage:this.session.stage,waves:this.wave,boss:false});}
+    playTone(u.type==="tower"?110:180,.18,"sawtooth",.035);
+  }
+  flashLine(a,b){
+    this.effects.push({type:"line",x:a.x,y:a.y,x2:b.x,y2:b.y,time:.13,side:a.side});
+  }
+  floatText(u,text,color){this.addTextAt(u.x,u.y,text,color);}
+  addTextAt(x,y,text,color){
+    const p=this.iso(x,y);
+    const t=this.add.text(p.x,p.y-35,String(text),{fontFamily:"monospace",fontSize:"13px",fontStyle:"bold",color:"#"+color.toString(16).padStart(6,"0"),stroke:"#10140f",strokeThickness:3}).setOrigin(.5).setDepth(200);
+    this.tweens.add({targets:t,y:t.y-22,alpha:0,duration:680,onComplete:()=>t.destroy()});
+  }
+  log(message){window.AscensionApp?.log(message);}
+  updateEffects(dt){
+    this.effects=this.effects.filter(e=>(e.time-=dt)>0);
+  }
+  checkEndConditions(){
+    if(this.finished)return;
+    if(this.playerThrone.hp<=0){this.finished=true;window.AscensionApp?.onArenaLose({stage:this.session.stage,waves:this.wave,boss:false});}
+  }
+  drawUnits(){
+    const sorted=this.units.filter(u=>u.alive!==false&&u.type!=="camp").sort((a,b)=>this.iso(a.x,a.y).y-this.iso(b.x,b.y).y);
+    for(const u of this.units){
+      if(!u.g)continue;
+      u.g.clear();if(!alive(u)){u.g.setVisible(false);continue;}u.g.setVisible(true);
+      const p=this.iso(u.x,u.y),g=u.g;g.setDepth(p.y);
+      if(u.type==="tower"||u.type==="throne"||u.type==="boss"){this.drawStructure(g,u,p);continue;}
+      if(u.type==="neutral"){this.drawMonster(g,u,p);continue;}
+      const sideColor=u.side==="L"?colors.L:colors.R;
+      const bodyColor=u.color||sideColor;
+      // Small diamond shadow, body and head: pixel-art-like low cost primitives.
+      g.fillStyle(0x050805,.4);g.fillEllipse(p.x+2,p.y+5,u.radius*2.3,u.radius*.8);
+      g.fillStyle(u.side==="L"?0x324d35:0x5e2c2a,1);g.fillPoints([{x:p.x,y:p.y-20},{x:p.x+u.radius,y:p.y-12},{x:p.x,y:p.y-3},{x:p.x-u.radius,y:p.y-12}],true);
+      g.fillStyle(bodyColor,1);g.fillRect(p.x-u.radius*.55,p.y-22,u.radius*1.1,13);
+      g.fillStyle(u.side==="L"?0xd8c9a1:0x9f766b,1);g.fillRect(p.x-u.radius*.36,p.y-31,u.radius*.72,9);
+      g.fillStyle(u.side==="L"?0xe2c66f:0xd77969,1);g.fillRect(p.x-u.radius*.3,p.y-28,3,2);
+      if(u.type==="fortified"){g.lineStyle(2,0xe5bd69,1);g.strokeRect(p.x-u.radius-3,p.y-26,u.radius*2+6,25);}
+      if(u.type==="hero"){g.fillStyle(bodyColor,1);g.fillRect(p.x-u.radius-3,p.y-19,4,13);}
+      if(u.shield>0||u.shieldTimer>0){g.lineStyle(2,0x93bbff,.85);g.strokeCircle(p.x,p.y-15,u.radius+8);}
+      this.drawHp(g,p,u);
+    }
+    // Towers and structures are static-size; render separately in sort depth.
+    this.drawZonesAndCursor();
+  }
+  drawMonster(g,u,p){
+    const c=u.side==="N"?0x8a6c45:0x9d7350;
+    g.fillStyle(0x090c08,.5);g.fillEllipse(p.x,p.y+3,28,8);
+    g.fillStyle(c,1);g.fillPoints([{x:p.x,y:p.y-26},{x:p.x+16,y:p.y-17},{x:p.x+12,y:p.y-5},{x:p.x,y:p.y},{x:p.x-12,y:p.y-5},{x:p.x-16,y:p.y-17}],true);
+    g.fillStyle(0xdac99b,1);g.fillRect(p.x-5,p.y-22,3,3);g.fillRect(p.x+3,p.y-22,3,3);this.drawHp(g,p,u);
+  }
+  drawStructure(g,u,p){
+    const left=u.side==="L",col=left?0x668d70:0x9b514b;
+    g.fillStyle(0x080a07,.5);g.fillEllipse(p.x,p.y+8,u.radius*2.6,13);
+    if(u.type==="tower"){
+      g.fillStyle(left?0x435f4b:0x6f3a38);g.fillPoints([{x:p.x,y:p.y-73},{x:p.x+23,y:p.y-57},{x:p.x+18,y:p.y-5},{x:p.x-18,y:p.y-5},{x:p.x-23,y:p.y-57}],true);
+      g.fillStyle(col);g.fillRect(p.x-16,p.y-54,32,49);g.fillStyle(0x263328);g.fillRect(p.x-5,p.y-35,10,29);
+      g.fillStyle(0xc0ad75);g.fillRect(p.x-19,p.y-62,38,8);
+    }else if(u.type==="throne"){
+      g.fillStyle(0x554a36);g.fillRect(p.x-22,p.y-56,44,55);g.fillStyle(0x9e844f);g.fillRect(p.x-28,p.y-64,56,11);g.fillStyle(0x7dc7cf);g.fillRect(p.x-6,p.y-80,12,19);
+    }else{
+      g.fillStyle(0x432d3b);g.fillPoints([{x:p.x,y:p.y-83},{x:p.x+30,p.y-57},{x:p.x+25,p.y-9},{x:p.x-25,p.y-9},{x:p.x-30,p.y-57}],true);
+      g.fillStyle(0x9b3b4a);g.fillRect(p.x-20,p.y-58,40,47);g.fillStyle(0xe4b178);g.fillRect(p.x-11,p.y-75,22,17);
+      g.fillStyle(0xe35b54);g.fillRect(p.x-8,p.y-70,5,4);g.fillRect(p.x+3,p.y-70,5,4);
+      g.fillStyle(0x3a1c29);g.fillPoints([{x:p.x-10,y:p.y-78},{x:p.x-26,y:p.y-100},{x:p.x-5,y:p.y-83}],true);g.fillPoints([{x:p.x+10,y:p.y-78},{x:p.x+26,y:p.y-100},{x:p.x+5,y:p.y-83}],true);
+    }
+    this.drawHp(g,p,u);
+  }
+  drawHp(g,p,u){
+    const width=u.type==="boss"?100:u.type==="tower"?46:32;
+    const y=p.y-(u.type==="boss"?106:u.type==="tower"?85:42);
+    g.fillStyle(0x080a08,.85);g.fillRect(p.x-width/2,y,width,6);
+    const fraction=clamp(u.hp/u.maxHp,0,1);
+    g.fillStyle(u.side==="L"?0x81c27c:u.side==="N"?0xc1a06b:0xd56b61,1);g.fillRect(p.x-width/2,y,width*fraction,4);
+  }
+  drawZonesAndCursor(){
+    for(const z of this.zones){
+      const p=this.iso(z.x,z.y);this.fxLayer.setDepth(150);
+      const g=this.add.graphics();g.setDepth(151);g.fillStyle(0xf1494c,.18);g.fillCircle(p.x,p.y,z.r*.95);g.lineStyle(3,0xff6a60,.9);g.strokeCircle(p.x,p.y,z.r*.95);g.destroy(true);
+      const label=this.add.text(p.x,p.y-6,"КАСТ — НАЖМИ",{fontFamily:"monospace",fontSize:"12px",color:"#ffd0c6",stroke:"#401a1b",strokeThickness:4}).setOrigin(.5).setDepth(180);
+      this.tweens.add({targets:label,alpha:0,duration:90,repeat:-1,yoyo:true});this.time.delayedCall(100,()=>{if(label.active)label.destroy();});
+    }
+    for(const s of this.sparks){
+      const p=this.iso(s.x,s.y);const g=this.add.graphics().setDepth(175);g.fillStyle(0xf0cd67,1);g.fillPoints([{x:p.x,y:p.y-16},{x:p.x+12,y:p.y},{x:p.x,y:p.y+16},{x:p.x-12,y:p.y}],true);g.lineStyle(2,0xfff0ac,1);g.strokePoints([{x:p.x,y:p.y-16},{x:p.x+12,y:p.y},{x:p.x,y:p.y+16},{x:p.x-12,y:p.y}],true);g.destroy(true);
+    }
+    const p=this.iso(this.pointerWorld.x,this.pointerWorld.y);const c=this.add.graphics().setDepth(190);c.lineStyle(2,0xe4c66e,.9);c.strokeCircle(p.x,p.y,10);c.lineBetween(p.x-14,p.y,p.x+14,p.y);c.lineBetween(p.x,p.y-14,p.x,p.y+14);c.destroy(true);
+    if(this.cursorStun>0){const s=this.add.text(640,90,"КУРСОР ОГЛУШЁН",{fontFamily:"monospace",fontSize:"17px",color:"#ff8d83",stroke:"#111",strokeThickness:4}).setOrigin(.5).setDepth(250);this.time.delayedCall(120,()=>s.destroy());}
+  }
+  publishStats(){
+    const playerHeroes=this.units.filter(u=>u.type==="hero"&&u.side==="L");
+    window.__GAME_STATS__={scene:"arena",fps:Math.round(this.game.loop.actualFps||0),stage:this.session.stage||1,wave:this.wave,waveMax:this.waveLimit,gold:window.AscensionApp?.getRunState()?.gold||0,enemies:this.units.filter(u=>alive(u)&&u.side==="R").length,heroes:playerHeroes.length,hp:Math.round(this.playerThrone.hp),cursorStun:this.cursorStun||0,paused:this.paused};
+  }
+  setPaused(value){this.paused=!!value;}
+  setSpeed(value){this.speed=value;}
+}
