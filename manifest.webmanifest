@@ -1,0 +1,11 @@
+{
+  "name":"ASCENSION — Первый престиж",
+  "short_name":"ASCENSION",
+  "description":"Изометрическая pixel-art auto-battler MOBA",
+  "start_url":"./",
+  "scope":"./",
+  "display":"fullscreen",
+  "orientation":"landscape",
+  "background_color":"#0b100c",
+  "theme_color":"#10170f"
+}
