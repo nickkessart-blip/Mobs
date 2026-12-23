@@ -294,7 +294,7 @@ class AscensionApp{
   }
   onArenaWin(result){
     if(this.resultHandled)return;this.resultHandled=true;
-    if(this.tutorialActive){this.onArenaLose({stage:1,waves:1,boss:false,tutorial:true});return;}
+    if(this.tutorialActive){this.resultHandled=false;this.onArenaLose({stage:1,waves:1,boss:false,tutorial:true});return;}
     const stage=result.stage||this.run?.stage||1;
     if(this.run){this.run.completedStages++;this.run.bossesKilled++;this.run.wavesCleared+=result.waves||0;this.run.totalWaves=(this.run.totalWaves||0)+(result.waves||0);}
     this.save.essence+=C.ECONOMY.stageEssence+C.ECONOMY.bossEssence;
