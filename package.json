@@ -1,0 +1,14 @@
+{
+  "name": "ascension-first-prestige",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/rules.test.mjs",
+    "check": "node --check js/config.js && node --check js/rules.js && node --check js/audio.js && node --check js/arena.js && node --check js/app.js && node --check sw.js",
+    "smoke": "node tests/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
