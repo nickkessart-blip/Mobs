@@ -41,11 +41,28 @@ async function testContext(context,label){
   const box=await canvas.boundingBox();
   if(!box||box.width<300||box.height<180)throw new Error(label+" canvas too small: "+JSON.stringify(box));
   if(label==="mobile"){
-    await page.locator("#openShop").tap();
+    await page.evaluate(()=>{
+      const button=document.querySelector("#openShop");
+      window.__shopTouchDebug={clicks:0,pointers:0,touches:0};
+      button.addEventListener("click",()=>window.__shopTouchDebug.clicks++,true);
+      button.addEventListener("pointerdown",()=>window.__shopTouchDebug.pointers++,true);
+      button.addEventListener("touchstart",()=>window.__shopTouchDebug.touches++,true);
+    });
+    const buttonBox=await page.locator("#openShop").boundingBox();
+    if(!buttonBox)throw new Error("mobile shop button has no layout box");
+    await page.touchscreen.tap(Math.round(buttonBox.x+buttonBox.width/2),Math.round(buttonBox.y+buttonBox.height/2));
+    await delay(250);
   }else{
     await page.locator("#openShop").click();
   }
-  if(await page.locator("#shopPanel").evaluate(el=>el.hidden))throw new Error(label+" shop did not open");
+  const shopHidden=await page.locator("#shopPanel").evaluate(el=>el.hidden);
+  if(shopHidden){
+    const debug=label==="mobile"?await page.evaluate(()=>{
+      const b=document.querySelector("#openShop"),r=b.getBoundingClientRect();
+      return {events:window.__shopTouchDebug,button:{x:r.x,y:r.y,w:r.width,h:r.height,display:getComputedStyle(b).display,visibility:getComputedStyle(b).visibility,pointerEvents:getComputedStyle(b).pointerEvents},arena:!!window.AscensionApp?.arenaScene,paused:window.AscensionApp?.arenaScene?.paused,resultHandled:window.AscensionApp?.resultHandled,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.id||document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.tagName};
+    }):{};
+    throw new Error(label+" shop did not open: "+JSON.stringify(debug));
+  }
   const itemButton=page.locator('[data-item="blade"]');
   if(!(await itemButton.isEnabled()))throw new Error(label+" first tutorial item should be affordable");
   if(label==="mobile")await itemButton.tap();else await itemButton.click();
