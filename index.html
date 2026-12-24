@@ -7,6 +7,7 @@
   <meta name="description" content="ASCENSION — изометрическая pixel-art auto-battler MOBA">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/rework.css">
   <title>ASCENSION — Первый престиж</title>
 </head>
 <body>
@@ -38,11 +39,17 @@
         <button id="leaveArena" class="icon-button" aria-label="Пауза и выход">Ⅱ</button>
       </div>
       <div class="arena-layout">
-        <div id="game" class="game-canvas" aria-label="Изометрическая арена"></div>
+        <div id="game" class="game-canvas" aria-label="Изометрическая арена">
+          <canvas id="miniMapCanvas" width="180" height="104" aria-label="Миникарта"></canvas>
+          <div id="mapObjective" class="map-objective"><small>ЦЕЛЬ ЭТАПА</small><strong>Уничтожьте вражескую башню</strong><span>Герои и крипы сражаются автоматически</span></div>
+          <div id="battlePhase" class="battle-phase">ФАЗА 1 · СХВАТКА ГЕРОЕВ</div>
+        </div>
         <aside id="battleSide" class="battle-side">
-          <div class="side-title">ОТРЯД</div>
+          <div class="side-title">СОЮЗНИКИ</div>
           <div id="battleHeroes" class="battle-heroes"></div>
-          <div class="side-hint" id="battleHint">Коснись врага, чтобы выбрать цель курсора.</div>
+          <div class="side-title enemy-side-title">ВРАГИ</div>
+          <div id="enemyHeroes" class="battle-heroes enemy-heroes"></div>
+          <div class="side-hint" id="battleHint">Наведи курсор или коснись противника — удары пойдут автоматически.</div>
           <button id="openShop" class="primary-button wide">Магазин предметов</button>
           <div id="battleLog" class="battle-log">Герои действуют автоматически.</div>
         </aside>
