@@ -131,7 +131,7 @@ class AscensionApp{
   }
   heroSpriteStyle(key){
     const index=Math.max(0,C.HEROES.findIndex(hero=>hero.key===key));
-    const frame=Math.min(24,index),col=frame%5,row=Math.floor(frame/5);
+    const frame=Math.min(25,index),col=frame%5,row=Math.floor(frame/5);
     return "background-position:"+(col*25)+"% "+(row*20)+"%;";
   }
   heroPortrait(key,small=false){
