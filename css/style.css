@@ -46,7 +46,7 @@ h1,h2,h3,p{margin-top:0}h1{font-size:clamp(24px,4vw,48px);letter-spacing:3px;mar
  .battle-heroes{gap:3px}.battle-hero{padding:3px 4px;display:grid;grid-template-columns:1fr auto;align-items:center}
  .battle-hero strong{font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.battle-hero small{font-size:7px;margin:0;white-space:nowrap}
  .battle-hero .hp-track{grid-column:1 / -1;height:3px;margin-top:3px}
- .side-hint{font-size:7px;line-height:1.2;min-height:18px}.battle-log{display:none}.battle-side .primary-button{min-height:32px;padding:4px 6px;font-size:9px}
+ .side-hint{font-size:7px;line-height:1.2;min-height:18px}.battle-log{display:none}.battle-side .primary-button{min-height:44px;padding:4px 6px;font-size:9px}
  .arena-bottom{height:39px;min-height:39px;padding:0 8px}.bottom-actions{gap:4px}.bottom-actions button{min-height:32px;padding:4px 8px;font-size:9px}.cursor-help{font-size:8px}.cursor-glyph{font-size:16px}
  .shop-panel{right:160px;bottom:44px;width:min(400px,calc(100% - 170px));padding:10px;max-height:78%}.shop-item{padding:7px}.shop-item p{font-size:8px;min-height:20px}.shop-item button{min-height:36px}.modal-layer{inset:34px 0 0}
 }
