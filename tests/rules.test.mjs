@@ -52,4 +52,4 @@ assert.equal(canFarmNeutral({hero:{x:340,y:80},neutral,enemyDistance:300,nextWav
 assert.equal(canFarmNeutral({hero:{x:340,y:80},neutral,enemyDistance:100,nextWaveIn:9,combat:false}),false);
 assert.equal(canFarmNeutral({hero:{x:340,y:80},neutral,enemyDistance:300,nextWaveIn:2,combat:false}),false);
 
-console.log("ASCENSION rules: PASS — 20 deterministic checks");
+console.log("ASCENSION rules: PASS — regression checks for 23+ assertions");
