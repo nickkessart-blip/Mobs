@@ -1,5 +1,5 @@
 import {CONFIG as C,getHero} from "./config.js";
-import {rollGacha,stageReward,upgradeCost} from "./rules.js";
+import {rollGacha,stageReward,upgradeCost,getGachaPool} from "./rules.js";
 import {ArenaScene} from "./arena.js";
 
 const SAVE_KEY="ascension.save.v1";
@@ -178,10 +178,10 @@ class AscensionApp{
       const banner=C.GACHA.banners[key],featuredKey=g.customFeatured||banner.featured;
       const roll=rollGacha({pity:g.pity,guaranteedFeatured:g.guaranteedFeatured,featuredKey});
       g.pity=roll.pity;g.guaranteedFeatured=roll.guaranteedFeatured;g.pulls++;
-      const pool=C.HEROES.filter(h=>h.rarity===roll.rarity && h.rarity!=="free");
       let hero;
       const tierFeatured=(getHero(featuredKey)?.rarity===roll.rarity?featuredKey:banner.featuredByRarity?.[roll.rarity])||null;
       if(roll.isFeatured&&tierFeatured)hero=getHero(tierFeatured);
+      const pool=getGachaPool(C.HEROES,roll.rarity,tierFeatured,roll.isFeatured);
       if(!hero&&pool.length)hero=getHero(pool[Math.floor(Math.random()*pool.length)].key);
       if(!hero){const fallback=C.HEROES.filter(h=>h.rarity!=="free");hero=getHero(fallback[Math.floor(Math.random()*fallback.length)].key);}
       const duplicate=this.save.owned.includes(hero.key),dust=duplicate?(C.GACHA.dust[hero.rarity]||10):0;
