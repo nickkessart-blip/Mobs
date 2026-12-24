@@ -18,7 +18,7 @@ export class ArenaScene extends Phaser.Scene{
     this.aiClock=0;this.towerClock=0;this.hudClock=0;this.bossClock=0;this.cursorClock=0;
     this.cursorBossHits=[];this.cleanupClock=2;this.pointerWorld={x:500,y:0};
     this.cursorTarget=null;this.cursorLock=0;this.cursorStun=0;
-    this.paused=false;this.speed=1;this.finished=false;this.elapsed=0;this._id=0;this.boss=null;
+    this.paused=false;this.speed=1;this.finished=false;this.elapsed=0;this.playerKills=0;this.enemyKills=0;this._id=0;this.boss=null;
   }
   preload(){
     this.load.spritesheet("unitAtlas","./assets/unit-atlas.svg",{frameWidth:80,frameHeight:80});
@@ -599,6 +599,7 @@ export class ArenaScene extends Phaser.Scene{
   kill(u,source,byCursor){
     if(!u||u.alive===false)return;
     if(u.type==="hero"&&u.team==="player"){
+      this.enemyKills=(this.enemyKills||0)+1;
       u.alive=false;u.hp=0;u.respawn=C.ARENA.respawnTime;u.g.setVisible(false);this.log(u.label+" погибает — возрождение через 9 секунд.");return;
     }
     u.alive=false;u.hp=0;u.g.setVisible(false);
@@ -606,7 +607,7 @@ export class ArenaScene extends Phaser.Scene{
       if(byCursor){const gold=Math.floor(C.ECONOMY.creepGoldMin+Math.random()*(C.ECONOMY.creepGoldMax-C.ECONOMY.creepGoldMin+1));window.AscensionApp?.onArenaEvent("gold",gold);}
       return;
     }
-    if(u.type==="hero"&&u.side==="R"){const gold=Math.floor(C.ECONOMY.enemyHeroGoldMin+Math.random()*(C.ECONOMY.enemyHeroGoldMax-C.ECONOMY.enemyHeroGoldMin+1));window.AscensionApp?.onArenaEvent("gold",gold);this.log("Вражеский герой повержен: +"+gold+" золота.");return;}
+    if(u.type==="hero"&&u.side==="R"){this.playerKills=(this.playerKills||0)+1;const gold=Math.floor(C.ECONOMY.enemyHeroGoldMin+Math.random()*(C.ECONOMY.enemyHeroGoldMax-C.ECONOMY.enemyHeroGoldMin+1));window.AscensionApp?.onArenaEvent("gold",gold);this.log("Вражеский герой повержен: +"+gold+" золота.");return;}
     if(u.type==="neutral"){
       const camp=this.units.filter(x=>x.type==="neutral"&&x.campIndex===u.campIndex);
       if(camp.every(x=>!alive(x))){
@@ -735,7 +736,7 @@ export class ArenaScene extends Phaser.Scene{
   }
   publishStats(){
     const playerHeroes=this.units.filter(u=>u.type==="hero"&&u.side==="L");
-    window.__GAME_STATS__={scene:"arena",fps:Math.round(this.game.loop.actualFps||0),stage:this.session.stage||1,wave:this.wave,waveMax:this.waveLimit,gold:window.AscensionApp?.getRunState()?.gold||0,enemies:this.units.filter(u=>alive(u)&&u.side==="R").length,heroes:playerHeroes.length,enemyHeroes:this.units.filter(u=>alive(u)&&u.side==="R"&&u.type==="hero").length,hp:Math.round(this.playerThrone.hp),cursorStun:this.cursorStun||0,cursorTarget:this.cursorTarget,bossVisible:!!(this.boss&&alive(this.boss)),paused:this.paused};
+    window.__GAME_STATS__={scene:"arena",fps:Math.round(this.game.loop.actualFps||0),stage:this.session.stage||1,wave:this.wave,waveMax:this.waveLimit,gold:window.AscensionApp?.getRunState()?.gold||0,enemies:this.units.filter(u=>alive(u)&&u.side==="R").length,heroes:playerHeroes.length,enemyHeroes:this.units.filter(u=>alive(u)&&u.side==="R"&&u.type==="hero").length,playerKills:this.playerKills||0,enemyKills:this.enemyKills||0,hp:Math.round(this.playerThrone.hp),cursorStun:this.cursorStun||0,cursorTarget:this.cursorTarget,bossVisible:!!(this.boss&&alive(this.boss)),paused:this.paused};
   }
   applyItemToHero(hero,item,announce=true){
     hero.items ||= [];if(hero.items.includes(item.key))return;hero.items.push(item.key);
