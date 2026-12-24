@@ -116,7 +116,7 @@ async function testContext(context,label){
     if(!buttonBox)throw new Error("mobile shop button has no layout box");
     if(buttonBox.y+buttonBox.height>412)throw new Error("mobile shop button is below the viewport: "+JSON.stringify(buttonBox));
     const hit=await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id||document.elementFromPoint(x,y)?.tagName,{x:buttonBox.x+buttonBox.width/2,y:buttonBox.y+buttonBox.height/2});
-    if(hit!=="shopQuick")throw new Error("mobile shop button is covered by "+hit);
+    if(hit!=="openShop")throw new Error("mobile shop button is covered by "+hit);
     await page.touchscreen.tap(Math.round(buttonBox.x+buttonBox.width/2),Math.round(buttonBox.y+buttonBox.height/2));
     await delay(250);
   }else{
