@@ -412,7 +412,7 @@ class AscensionApp{
     $("enemyHeroes").innerHTML=enemies.map(h=>'<div class="battle-hero enemy">'+this.heroPortrait(h.heroKey,true)+'<strong>'+esc(h.label)+'</strong><small>'+(h.alive?"HP "+Math.max(0,Math.ceil(h.hp))+" / "+h.maxHp:"Погиб")+'</small><div class="hp-track"><span style="width:'+Math.max(0,Math.min(100,h.hp/h.maxHp*100))+'%"></span></div></div>').join("")||'<p class="note">Вражеские герои повержены.</p>';
     $("waveLabel").textContent="Волна "+scene.wave+"/"+scene.waveLimit;
     $("goldCount").textContent=this.run?.gold??scene.session.gold??0;
-    $("cursorStatus").textContent=scene.cursorStun>0?"Курсор оглушён: "+scene.cursorStun.toFixed(1)+"с":scene.cursorTarget?"Цель выбрана · автоатака":"Наведи на врага · автоатака";
+    $("cursorStatus").textContent=scene.cursorStun>0?"Курсор оглушён: "+scene.cursorStun.toFixed(1)+"с":scene.pointerLocked?"Мышь захвачена · Esc отпустит":scene.cursorTarget?"Цель выбрана · автоатака":"Наведи на врага · автоатака";
     const bossAlive=scene.boss&&scene.boss.alive;
     const towerAlive=scene.enemyTower&&scene.enemyTower.alive;
     const phase=bossAlive?"ФАЗА 3 · БОСС":towerAlive?"ФАЗА 1–2 · ГЕРОИ И ВОЛНЫ":"ФАЗА 3 · БОСС ПОСЛЕ ЗАЧИСТКИ";
