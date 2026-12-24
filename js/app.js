@@ -24,7 +24,7 @@ class AscensionApp{
   constructor(){
     this.save=loadSave();this.run=this.save.run||null;this.activeTab="run";this.arenaGame=null;this.arenaScene=null;
     this.selectedShopHero=this.save.team[0]||"guard";this.tutorialElapsed=0;this.tutorialBossShown=false;this.tutorialActive=false;this.resultHandled=false;this.pullResults=[];
-    this.awardOffline();this.bindUI();this.renderHub();this.updateTop();
+    this.awardOffline();this.installTouchActivation();this.bindUI();this.renderHub();this.updateTop();
     window.AscensionApp=this;
     window.__GAME_READY__=true;
     window.__GAME_STATS__={scene:"hub",fps:0,stage:this.run?.stage||0,wave:0,gold:this.run?.gold||0,enemies:0};
@@ -39,6 +39,31 @@ class AscensionApp{
   persist(){
     this.save.run=this.tutorialActive?null:this.run;this.save.lastSeen=Date.now();
     try{localStorage.setItem(SAVE_KEY,JSON.stringify(this.save));}catch(error){this.toast("Не удалось сохранить прогресс в этом браузере.");}
+  }
+  installTouchActivation(){
+    const root=$("app"),lastActivation=new WeakMap();
+    let syntheticClick=false;
+    const activate=(event)=>{
+      const button=event.target?.closest?.("button");
+      if(!button||!root.contains(button)||button.disabled)return;
+      const now=Date.now(),last=lastActivation.get(button)||0;
+      if(now-last<260)return;
+      lastActivation.set(button,now);
+      event.preventDefault?.();
+      syntheticClick=true;
+      try{button.click();}finally{syntheticClick=false;}
+    };
+    root.addEventListener("pointerup",event=>{
+      if(event.pointerType==="touch"||event.pointerType==="pen")activate(event);
+    });
+    root.addEventListener("touchend",activate,{passive:false});
+    root.addEventListener("click",event=>{
+      if(syntheticClick)return;
+      const button=event.target?.closest?.("button");
+      if(button&&Date.now()-(lastActivation.get(button)||0)<350){
+        event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+      }
+    },true);
   }
   bindUI(){
     document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{this.activeTab=btn.dataset.tab;this.renderHub();}));
