@@ -46,7 +46,26 @@ async function testContext(context,label){
     await page.locator("#openShop").click();
   }
   if(await page.locator("#shopPanel").evaluate(el=>el.hidden))throw new Error(label+" shop did not open");
+  const itemButton=page.locator('[data-item="blade"]');
+  if(!(await itemButton.isEnabled()))throw new Error(label+" first tutorial item should be affordable");
+  if(label==="mobile")await itemButton.tap();else await itemButton.click();
+  const goldAfterPurchase=await page.evaluate(()=>window.AscensionApp.run.gold);
+  if(goldAfterPurchase>=260)throw new Error(label+" manual item purchase did not spend gold");
   if(label==="mobile")await page.locator("#closeShop").tap();else await page.locator("#closeShop").click();
+
+  // Exercise the stage transition contract without waiting for a full boss fight.
+  await page.evaluate(()=>{
+    const app=window.AscensionApp;
+    app.tutorialActive=false;
+    app.onArenaWin({stage:1,waves:3,boss:true});
+  });
+  const next=page.locator('[data-modal-action="continue-stage"]');
+  if(label==="mobile")await next.tap();else await next.click();
+  await page.waitForFunction(()=>window.__GAME_STATS__?.scene==="arena"&&window.__GAME_STATS__?.stage===2,{timeout:15000});
+  await delay(4200);
+  const stageTwo=await page.evaluate(()=>window.__GAME_STATS__);
+  if(stageTwo.wave<1)throw new Error(label+" second stage did not spawn a new wave");
+  if(await canvas.count()!==1)throw new Error(label+" canvas duplicated during stage transition");
   if(label==="mobile"){
     const r=await canvas.boundingBox();
     await page.touchscreen.tap(Math.round(r.x+r.width*.5),Math.round(r.y+r.height*.5));
