@@ -79,14 +79,28 @@ async function testContext(context,label){
   const next=page.locator('[data-modal-action="continue-stage"]');
   if(label==="mobile")await next.tap();else await next.click();
   await page.waitForFunction(()=>window.__GAME_STATS__?.scene==="arena"&&window.__GAME_STATS__?.stage===2,{timeout:15000});
-  await delay(4200);
-  const stageTwo=await page.evaluate(()=>window.__GAME_STATS__);
-  if(stageTwo.wave<1)throw new Error(label+" second stage did not spawn a new wave");
-  if(await canvas.count()!==1)throw new Error(label+" canvas duplicated during stage transition");
-  if(label==="mobile"){
-    const r=await canvas.boundingBox();
-    await page.touchscreen.tap(Math.round(r.x+r.width*.5),Math.round(r.y+r.height*.5));
+  for(const stage of [2,3,4]){
+    await delay(4200);
+    const current=await page.evaluate(()=>window.__GAME_STATS__);
+    if(current.stage!==stage||current.wave<1)throw new Error(label+" stage "+stage+" did not initialize a fresh lane wave");
+    if(await canvas.count()!==1)throw new Error(label+" canvas duplicated at stage "+stage);
+    if(stage<4){
+      await page.evaluate(stageNumber=>window.AscensionApp.onArenaWin({stage:stageNumber,waves:stageNumber+2,boss:true}),stage);
+      const nextStage=page.locator('[data-modal-action="continue-stage"]');
+      if(label==="mobile")await nextStage.tap();else await nextStage.click();
+      await page.waitForFunction(stageNumber=>window.__GAME_STATS__?.scene==="arena"&&window.__GAME_STATS__?.stage===stageNumber+1,{timeout:15000},stage);
+    }
   }
+  await page.evaluate(()=>window.AscensionApp.onArenaWin({stage:4,waves:6,boss:true}));
+  const prestigeModal=await page.locator("#arenaModal").innerText();
+  if(!prestigeModal.includes("ПРЕСТИЖ ПРОЙДЕН"))throw new Error(label+" final prestige completion modal missing");
+  if(label==="mobile"){
+    const back=page.locator('[data-modal-action="back-hub"]');
+    await back.tap();
+  }else{
+    await page.locator('[data-modal-action="back-hub"]').click();
+  }
+  await page.waitForFunction(()=>window.__GAME_STATS__?.scene==="hub"&&window.AscensionApp.save.prestiges===1,{timeout:10000});
   await page.screenshot({path:path.join(output,label+".png"),fullPage:true});
   await page.close();
 }
