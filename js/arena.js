@@ -1,5 +1,5 @@
 import {CONFIG as C} from "./config.js";
-import {chooseTarget,shouldRetreat,getWaveComposition,cursorDamage,canFarmNeutral} from "./rules.js";
+import {chooseTarget,shouldRetreat,getWaveComposition,cursorDamage,canFarmNeutral,limitCursorDpsDamage,nearestByDistance} from "./rules.js";
 import {playTone} from "./audio.js";
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -405,7 +405,7 @@ export class ArenaScene extends Phaser.Scene{
   bossAttackStep(b,dt){
     if(b.stun>0)return;
     if(b.attackTimer<=0){
-      const target=this.units.filter(u=>alive(u)&&u.side==="L"&&(u.type==="hero"||u.type==="melee"||u.type==="ranged"||u.type==="fortified")).sort((a,b2)=>dist(b,a)-dist(b,b2))[0];
+      const target=nearestByDistance(b,this.units.filter(u=>alive(u)&&u.side==="L"&&(u.type==="hero"||u.type==="melee"||u.type==="ranged"||u.type==="fortified")));
       if(target){b.attackTimer=1.8;this.damage(b,target,b.damage);this.flashLine(b,target);}
     }
   }
@@ -478,11 +478,11 @@ export class ArenaScene extends Phaser.Scene{
     if(target){
       this.cursorClock=Math.max(.08,C.ARENA.cursorCd/(1+(this.session.meta?.cursorSpeed||0)*.025));
       this.cursorTarget=target.id;
-      const dmg=cursorDamage(target,this.session.meta?.cursorDamage||0);
+      let dmg=cursorDamage(target,this.session.meta?.cursorDamage||0);
       if(target.type==="boss"){
-        this.cursorBossHits=this.cursorBossHits.filter(hit=>this.elapsed-hit.t<1);
-        const used=this.cursorBossHits.reduce((sum,hit)=>sum+hit.damage,0);
-        dmg=Math.min(dmg,Math.max(0,C.ARENA.cursorBossDps-used));
+        const limited=limitCursorDpsDamage(dmg,this.cursorBossHits,this.elapsed,C.ARENA.cursorBossDps,1);
+        dmg=limited.damage;
+        this.cursorBossHits=limited.recentHits;
         if(dmg>0)this.cursorBossHits.push({t:this.elapsed,damage:dmg});
       }
       if(dmg>0)this.damage({side:"L",type:"cursor",damage:dmg},target,dmg,true);
@@ -493,7 +493,7 @@ export class ArenaScene extends Phaser.Scene{
   pointerToWorld(pointer){
     const x=pointer.x,y=pointer.y;
     // Inverse of the lane projection with y constrained to the arena plane.
-    const sx=(x-640),sy=y-344;
+    const sx=(x-this.W/2),sy=y-this.H*.48;
     const worldX=500+(sx-.38*(sy/.27))/(.91+.38*.13/.27);
     const worldY=(sy+.13*(worldX-500))/.27;
     return {x:clamp(worldX,0,1000),y:clamp(worldY,-170,170)};
