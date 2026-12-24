@@ -1,0 +1,1583 @@
+[
+  {
+    "path": "assets/art-atlas.webp",
+    "bytes": 43464,
+    "sha256": "a5ebc9ccd614759365fd0a56cbba7bbd2642bd56ad68876472fe19515e8588ef",
+    "width": 384,
+    "height": 192,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/audio/music/ambience-forest.ogg",
+    "bytes": 831584,
+    "sha256": "f024d48e374d23dc06da670bf1acb950a8cb8390533c397763f18da6297eec7d"
+  },
+  {
+    "path": "assets/audio/music/music-battle.ogg",
+    "bytes": 487673,
+    "sha256": "1c2688c0b57020a33cc8589cb6262a31b6fe4e5fb187fe65455f327e127156c3"
+  },
+  {
+    "path": "assets/audio/music/music-menu.ogg",
+    "bytes": 780110,
+    "sha256": "a99acfde8fc30612bbae32020784821924c78e60c21b4bb7030ae208308ba816"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-arrow-release.ogg",
+    "bytes": 9485,
+    "sha256": "fd955cc96971fb2832abebf4812f7d2744e82af07ef4e2354b5c0956cfcae5bd"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-button-click.ogg",
+    "bytes": 6278,
+    "sha256": "edf4894b00028ef2485d2cc37dfd465395aa475e236b21ac2f204adfa843efb3"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-coin-pickup.ogg",
+    "bytes": 7769,
+    "sha256": "5fbe4d7ecce4c6087cd9d16a44fc8dadc836fc14700fccf7931680e97e61a29a"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-footstep-mud.ogg",
+    "bytes": 7410,
+    "sha256": "e412b4cd690215b61791791062786b52f166a1e87f97d18704dbfde9219136e8"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-heal.ogg",
+    "bytes": 18760,
+    "sha256": "0b356c65237f2cd5515d99b89fe4a2c565df0193ebf6f3b48e132a2555b6d803"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-hit.ogg",
+    "bytes": 8759,
+    "sha256": "b55cd64423a5e35f263d94a38801b4a4ba8174d57a2a3746f23e7bc96ff2c0ec"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-level-up.ogg",
+    "bytes": 23518,
+    "sha256": "d01c3e8f7dc777bf6dc78dab421a6328f0026ddf300aecc1a6e70c04ef8378ba"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-portal-open.ogg",
+    "bytes": 28008,
+    "sha256": "913a7e73a5134c2d7e7e449ac07abaf13b322467ae2961fffebb18997235c88c"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-spell-cast.ogg",
+    "bytes": 16444,
+    "sha256": "0fb99d6ff66b6c3f2f0551e2f6334c22e900bafc5ed89155f1945a367d0125a1"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-spell-impact.ogg",
+    "bytes": 12505,
+    "sha256": "81681e978f8f6df9d76e2d4cf732955f826412291b039b2cd8788cd58aaa6b2c"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-sword-swing.ogg",
+    "bytes": 10793,
+    "sha256": "3cc198dc6e95d4515013ef6ac6e70eb2974e7b8a6e6e5f0737d27a302809e615"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-tower-destroy.ogg",
+    "bytes": 31027,
+    "sha256": "b8f7f43dd9ef5132fd30f0777a714dfb5b2780f17d616a474c2322e9ba88eb4c"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-tower-hit.ogg",
+    "bytes": 11747,
+    "sha256": "3d6af0c89adc13996061be41a36ede8beaf2d2a24dd6b8b06e36e0db80392279"
+  },
+  {
+    "path": "assets/audio/sfx/sfx-unit-death.ogg",
+    "bytes": 17565,
+    "sha256": "b10c5de9d1237c5d39e0e71a85051ff25c48d5dfd0a9c06dcd78b9a6fedd267b"
+  },
+  {
+    "path": "assets/creeps/creeps-atlas.webp",
+    "bytes": 115952,
+    "sha256": "85377231563b26b57bfa9185693ab6ba01d6d5d7ab49dd553778f0a78c13f13c",
+    "width": 768,
+    "height": 512,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-01.png",
+    "bytes": 10870,
+    "sha256": "65fff99097945d8ed9fead388f7f01fb50d2ead4de840c0c364e485a734de770",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-02.png",
+    "bytes": 9198,
+    "sha256": "59c91523ba9f43c49de1c4ec990f33db150a75c4e72c46a482dcc545f253cc81",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-03.png",
+    "bytes": 9535,
+    "sha256": "e0792074384898adef208d820301cd5255c7dafe5f503b57ea82deb63888da60",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-04.png",
+    "bytes": 8671,
+    "sha256": "080e781c88f280841e21a2405341e3c25f3b2a9a5cafcaca1592ccb54f758f02",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-05.png",
+    "bytes": 8673,
+    "sha256": "ea6fc0f70ed5f24561784ec0ff5ad9acb14aa6242be670e6551024bdf7387275",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-06.png",
+    "bytes": 9008,
+    "sha256": "bbe3873418e9fa9bb7bf1516a3f2b663be8440e6019241e0037a693d89d18f6d",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-07.png",
+    "bytes": 7950,
+    "sha256": "74fb8fa2ec5b3eeeb08f5ca7fdb7adc539328fefd3811f4d7454c30b1b683a03",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-08.png",
+    "bytes": 8547,
+    "sha256": "5270d6eac6685ea2d14ecd4db38fd8d44089e1f87d8aac669bb5ad0d35dadb5f",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-09.png",
+    "bytes": 9334,
+    "sha256": "7855497535fb3a5539909489f86991d14d9f6ec6bd93eec1da2d56ff6931a0f7",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-10.png",
+    "bytes": 9691,
+    "sha256": "ee8fd3a24d37702876043ff95652bf4a8879fd3ffb22a9f51887df22107ccb5c",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-11.png",
+    "bytes": 9317,
+    "sha256": "4888563c1376f360a5a4397d2b1fe2aa5800577258e7a4c17da47408fb1b9c7c",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-12.png",
+    "bytes": 9277,
+    "sha256": "8e20c79b75dee3bd9fde4e80a77f66b625da2f08e7d5b494cbf686b64151199b",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-13.png",
+    "bytes": 9037,
+    "sha256": "5efa3070667c19a809e60da09b6c800e9ae48eb910b32e6542cc7f6752f5e7d7",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/minion-14.png",
+    "bytes": 8970,
+    "sha256": "e5fe585f515be4ef81441b0b3427823fe80625887e2b06dac21391a18e370ad3",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/neutral-forest-beast.png",
+    "bytes": 24782,
+    "sha256": "beb7b6b49c2b7fcaf45f6564916afd2abe25f9f467f2020eee046eb24094d1c0",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/neutral-monster-15.png",
+    "bytes": 17742,
+    "sha256": "de9bf2d226bc262361e903b422a226dd3a2a8f2a07ae24a7cb28401b9dcd094e",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/neutral-monster-16.png",
+    "bytes": 17499,
+    "sha256": "7f58140bd4ecf1c3db440d4cf90fc0ffb09bb7cbb8ca4fdedcab34d2d0a05b64",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/neutral-monster-17.png",
+    "bytes": 10577,
+    "sha256": "10a23240c1d681a69987d958f86c5fabe36c881d1494c295b756d6b95461b64d",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/neutral-monster-18.png",
+    "bytes": 13268,
+    "sha256": "f4ac8ad852fb78df17be5a07f0c642ae01e2e9f7ea20e3bb781d1e3ae1df4cc3",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/neutral-monster-19.png",
+    "bytes": 11855,
+    "sha256": "b66c2680d9b3d0aa49f9e0c9b4c6dc9aecf0bc51c0928e087bbbcb96fcdfae7b",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/neutral-monster-20.png",
+    "bytes": 19749,
+    "sha256": "cad1c1ed9ee5212c53c24ba816279a04cccffff3fef9bc7b4956a1e53011f61b",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/neutral-monster-21.png",
+    "bytes": 13869,
+    "sha256": "4317fd92f8720cedb4d59945e6788bd6d0f6e85a0fbbfc51980ddddcd6f2563d",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/neutral-monster-22.png",
+    "bytes": 12114,
+    "sha256": "8ab5a50ff880bd38f29707883cc16137778b33901a6a5dcdcee0071e1264a18f",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/neutral-monster-23.png",
+    "bytes": 6824,
+    "sha256": "da467f25c09a3217e6012affcae4c3d93df5fee3b21b569efff97e7fd57e764b",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/neutral-monster-24.png",
+    "bytes": 8747,
+    "sha256": "3e0c83590d0e01384d84ac0818f5b353a8719d11577f42b6bfeb0399bde8d91b",
+    "width": 96,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/creeps/individual/neutral-spider.png",
+    "bytes": 21314,
+    "sha256": "55e32a4805940d84997574b4c4da475a95fe452382c2851081b0dd23dfc30296",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/environment-atlas.webp",
+    "bytes": 121340,
+    "sha256": "25d9fcdde1c4bfbb8eb3213de90bda9dc281a9ced24203e83ec9c69bc6545d90",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/environment-legacy-atlas.webp",
+    "bytes": 55338,
+    "sha256": "ab23ec080619d64da7e6e22e0d0df6d18d8b2d426469e9a683d4fca0730187f3",
+    "width": 512,
+    "height": 256,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/bandit-tent.png",
+    "bytes": 25860,
+    "sha256": "7894bd8214b5ea170b8c21cb7c63d618d693dfa5c72170ed9fc8b4ca7c30d301",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/bog-reeds.png",
+    "bytes": 22315,
+    "sha256": "195ed068415cdf2de9435f7f2e9f3250cc8161c54c7e3633815507bf32ff2af6",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/brazier.png",
+    "bytes": 20697,
+    "sha256": "d196a774308dc4a5a15ce6f60ab7a8af29ae9fa36de4037a5d4b0e0961ae886f",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/campfire.png",
+    "bytes": 15923,
+    "sha256": "0530e500f6d530afe1ab3a6f00858f338cf2fd2cc70789d5c5d715ccdbeef1ad",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/dead-birch.png",
+    "bytes": 18993,
+    "sha256": "7b9ea7ff26c73fd52c1f508a4eb02e7e332fcadf8a241c4fbe754730b702a987",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/dead-tree.png",
+    "bytes": 14279,
+    "sha256": "81fc8b13795c48303e2be6b8af3351df4862a7004213552be0d8507973cbc3d4",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/fence-corner.png",
+    "bytes": 20869,
+    "sha256": "941873efefb44c4a1c84e3afa279ff108e62e44411011cd9f7fde71c99553b0f",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/fence-straight.png",
+    "bytes": 21561,
+    "sha256": "aad2c011a9dfb22ee3252a2dc13debbd9213f7d277a082119235b2b0302488a0",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/lantern-post.png",
+    "bytes": 15885,
+    "sha256": "bd3ee90f38824e4b6b3750f59e5f9e2118c37afdc13407d144dd71cd38f96443",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/moss-boulder.png",
+    "bytes": 21113,
+    "sha256": "878921a890695f13cc61b30f021ad2662bccd57a07b0ddcc4503a54ecb3bf478",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/moss-rock-cluster.png",
+    "bytes": 22675,
+    "sha256": "6091ed223fd68f9201b0eb063e7d7f5cc261ec000aeb79639a965ad6b0cd3402",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/mushroom-stump.png",
+    "bytes": 26665,
+    "sha256": "f4e24ed3b078a97271856774f157eb639141250bec1f1296a7d2f7228b6e3a3b",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/pine-ancient.png",
+    "bytes": 17637,
+    "sha256": "1783ef60685b6200fb5a3683367ebf306489b53908a0cabe1f9afc2041c251f8",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/pine-young.png",
+    "bytes": 14246,
+    "sha256": "5ff15bf8806f14ece507582b45c8b90c303120e42cc505626ecab24924fecc7f",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/purple-portal-ruin.png",
+    "bytes": 28061,
+    "sha256": "43af651e52c12cc2f84e216552c9ec89ae92e180e9034e1e355f68ae8dcd01f3",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/red-mushrooms.png",
+    "bytes": 22709,
+    "sha256": "799250489f6d985027867037c24eb755b19bf515cf8975b4d5ea23b8ba126653",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/ruined-wall.png",
+    "bytes": 22151,
+    "sha256": "f463062d033046100c2842c8ae7a9f366cf692a7f4e72bca59760bb883a98aef",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/rune-monolith.png",
+    "bytes": 17620,
+    "sha256": "466d7ebae1c9b93b0e965880b93ab8e81f7081a9eb45963b0bf2036c90902dcc",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/rune-stone.png",
+    "bytes": 19865,
+    "sha256": "808b23e7d4e15ff33132322f6276f6aab9e5c6158d2041c9e41d779f9dcd8963",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/stone-well.png",
+    "bytes": 25353,
+    "sha256": "70a11340fdbd2432fe295958219dc4d2ef0bf9cc828df557ffb8cb9b43d5b0fb",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/toxic-bog-pool.png",
+    "bytes": 25567,
+    "sha256": "57370a0763ccd76de2bd4440850e37a47c0159e40ab40c71db048a5f82582d3d",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/environment/individual/willow-tree.png",
+    "bytes": 20047,
+    "sha256": "38da37a7aa268cb521cfec3d3b2f5874078e8f2d6794f4ba10d09655deadd6e7",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/hub-village.webp",
+    "bytes": 27444,
+    "sha256": "6170ce5652a2ff69b7cb050d84174fa6c68fc985c77fb1a684f56b326324b9d4",
+    "width": 480,
+    "height": 320,
+    "mode": "RGB"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-01.png",
+    "bytes": 12145,
+    "sha256": "829b1b888af11fe75ad5e9148c7edf3a4b0d54000a48c3419fc1e76a93814477",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-02.png",
+    "bytes": 20467,
+    "sha256": "e6b57350169791289eebe094efa9f76e40c6f2718a29ac6fa93069c275352060",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-03.png",
+    "bytes": 18829,
+    "sha256": "c6846f9e6669e7dd7ec1d9c106666d7e9bcba2df654da3cda07a62e8e8216c6b",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-04.png",
+    "bytes": 20366,
+    "sha256": "ce80d95929dd53f83c4febd041b80470c862931ad09a7ac67258085e95de967d",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-05.png",
+    "bytes": 7849,
+    "sha256": "aba8b111ed42b5a423707200ea071775a676b56fb2cf05e1e132fe27058b846f",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-06.png",
+    "bytes": 9213,
+    "sha256": "0329dde93784e45fc5bd6d6ed0585fcc64a0fe89910ec51ea7d2cee9a026adab",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-07.png",
+    "bytes": 9252,
+    "sha256": "1629e872d80d386714d8de65aea294bee0a4f3d4324ab7add712dfdba705ca24",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-08.png",
+    "bytes": 11037,
+    "sha256": "dce79fde6cfb68ed9c6dcae34134f77115b40cb1084ca52181a28869c52bac48",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-09.png",
+    "bytes": 8457,
+    "sha256": "b10f1ee8d16025b13c886ac5d9b3c1d51c4b1303644a0af55a225fb2eda56e29",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-10.png",
+    "bytes": 11992,
+    "sha256": "746e2b528ed9624d1383122157c14d2074538d519ebefcd53fb3a7734033ded3",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-11.png",
+    "bytes": 12270,
+    "sha256": "999da4fe2d89c23b8f842842eb49a010b11c2bfe7214bf58c50e91044bc84b3f",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-12.png",
+    "bytes": 12212,
+    "sha256": "9eb3ecb48eeace364df84c78ffb80f49e7bf80816339b901c107d6a36ec95f51",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-13.png",
+    "bytes": 5936,
+    "sha256": "2be6f1efbf663b102539b76c693ab45f0486c6d6d511259ba5bf482973bc2700",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-14.png",
+    "bytes": 6292,
+    "sha256": "c882a733fac0ea688c3f224d3d4f27bf975d56f6a96f6f7e3077cf03aab04b67",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-15.png",
+    "bytes": 9700,
+    "sha256": "7f702221ef1c39c59bedb4f8ad9f3ccf228205ca84ba08e210ea02aec448d7a4",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-16.png",
+    "bytes": 5597,
+    "sha256": "c0e20a040dc7c1f031cdf58259d7f190ce62f582f3e8d24bde8022e99f349047",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-17.png",
+    "bytes": 7184,
+    "sha256": "d5b16ddb4a57f6230560c63d02e49755f887867582b7f6dea540471a58f98ea6",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-18.png",
+    "bytes": 9624,
+    "sha256": "ce90416e85d119803118ce2ac7807590b43ada70812bb5d2d1ce1e7a50bc26e2",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-19.png",
+    "bytes": 8530,
+    "sha256": "a2433b7383c3da68da8cc38f8de52fea85ec8cdda7ba741b7f35784feaebf39e",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-20.png",
+    "bytes": 8141,
+    "sha256": "b7940dcac9f453cda05c8cd6f71b1ad377247d1947893003ce2d199adcedd3be",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-21.png",
+    "bytes": 6909,
+    "sha256": "3e92152252de9a99e0f76e3c0e53822eeb4247e9c555547c8c7079e8d52f1720",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-22.png",
+    "bytes": 7919,
+    "sha256": "4a4460514c39aefe3d653885c44997f3dd324fc969f081eb459186fc30f137ad",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-23.png",
+    "bytes": 17276,
+    "sha256": "437d01288ec3be490c88e03bca92447867ab7ce7db9a31181b3800a6a75d5775",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-24.png",
+    "bytes": 20562,
+    "sha256": "22ccdf2ddd01371bef060495f904e79a09be077dba26f45c5e89192718092107",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-25.png",
+    "bytes": 13085,
+    "sha256": "9f5829682e6be49cc95167995a3813682bdcffe038458b1d73e72a4450063f13",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-26.png",
+    "bytes": 17700,
+    "sha256": "ada3535a7270bee8ad063df92e99a6c5ad3a4f59a79d29ba363f55689e1b9140",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-27.png",
+    "bytes": 8570,
+    "sha256": "a4d4af503e5a4c61b1f4b92802dd7ab59cca1244ed8aa7574471efc83cef201b",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-28.png",
+    "bytes": 11278,
+    "sha256": "262e2e5cadcc495b556dbf0e5acf25ed011e3508ec7791713dddd4ab8fbc16ff",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-29.png",
+    "bytes": 14987,
+    "sha256": "660f9289b0935ad85c1bf519501e8018963c74ece7bd778b1562ce688e4664fa",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/individual/forest-prop-30.png",
+    "bytes": 10623,
+    "sha256": "fc665cb39cab9bd628446ced7e1e81abd347ba23333cff2924e99e1375b68ca5",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/props/props-atlas.webp",
+    "bytes": 138588,
+    "sha256": "817972f568832b06de503396c3c2eedd34ea90fb57ba5de17d22e61ce5998314",
+    "width": 768,
+    "height": 640,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/references/legacy-heroes/brute-spiked.png",
+    "bytes": 21191,
+    "sha256": "56900431f6ab3f2026464b98e3978617c9897e3f17490688c0058fb0ef8ce10a",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/references/legacy-heroes/fire-mage-red.png",
+    "bytes": 15444,
+    "sha256": "bc1d98182c7cfd3d3e8b3620e3ce8e4da9255d2005b1aacbb35aa3fe212fe900",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/references/legacy-heroes/guard-blue-heavy.png",
+    "bytes": 21032,
+    "sha256": "5e1ee78764352ebe27e8a12d2d26ad7e49ceffdfad847e172a75b5ca59ab41c9",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/references/legacy-heroes/ranger-green.png",
+    "bytes": 17169,
+    "sha256": "e4f732235119956bebee4e160324b6ff6b983caf55abaf3a89f0ead44457151b",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/references/legacy-heroes/scout-red.png",
+    "bytes": 18266,
+    "sha256": "ed72025eaa70f8d04039c72af415a2d72ccfee18b628672cca34692d6602e625",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/references/legacy-heroes/skeleton-guard.png",
+    "bytes": 19922,
+    "sha256": "dcbdcb55e92ab731f2350ad554f23c0bc905d5da53557f28d8e53c69f6f9d2f8",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/ruined-watchtower.png",
+    "bytes": 15767,
+    "sha256": "9e5e892774129ef4ef8f1379d4f71bb6b1253face9f8e917e2159e780f446823",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/stone-shrine-stairs.png",
+    "bytes": 18111,
+    "sha256": "5140c9d4866d699c6029b5a891b1065fc5af83bd490c8c33273fb28de5ecc6b7",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-01.png",
+    "bytes": 35762,
+    "sha256": "2d41967477970641f8e8aa62eece8bbc18f1586c87100a6861792740855d670d",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-02.png",
+    "bytes": 37078,
+    "sha256": "f6551fac244a48177a3d7ba8ecd522794c8459b6fe6e43c7da0fc9ea6d89eea8",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-03.png",
+    "bytes": 37139,
+    "sha256": "7ae3db9ef1089a82e6057efe3d7d8fb9f2232c0ade141d938b9a4560f0465f8c",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-04.png",
+    "bytes": 19970,
+    "sha256": "de42e07cfafbbc8740d5766c955831c467832ebfb0861b26fb4d5c1f41a3d02e",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-05.png",
+    "bytes": 24782,
+    "sha256": "a53bc54c664e50fce9ed1141bd0629d25f2e2c6756851598c02efa770edc4a37",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-06.png",
+    "bytes": 22174,
+    "sha256": "8a820d70ab65410fce010968d6a08598c137317e5c7db9baaf9462761467ba4e",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-07.png",
+    "bytes": 39807,
+    "sha256": "e5f7216e1dcd5e5a187f52014354456e2d3497b07e91a9a62e478c70eafeaf1b",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-08.png",
+    "bytes": 24968,
+    "sha256": "faddbf668c2066fe1cbd947354a131032726098dfec23a121c513ea56b7be4b2",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-09.png",
+    "bytes": 26515,
+    "sha256": "97a41bf8e4b666900b50078f2d00eedbd469603e84c82c8602010501f03b5f5b",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-10.png",
+    "bytes": 12612,
+    "sha256": "5a36530f141812b905932c982238eff8d32e446d81f77abe810191eb04a41a2d",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-11.png",
+    "bytes": 10938,
+    "sha256": "911003952ff5637dfba4c5379cb99eeb64816a04c2722498bb070d9093569707",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-12.png",
+    "bytes": 9248,
+    "sha256": "7d87331c8c80dab06b4686a9401679f71c5a8571e355ba9191ebb1c14f5fe97e",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-13.png",
+    "bytes": 11343,
+    "sha256": "4e48f82b43c94b867103c90b5371322e0c9f7a04808d2e00f1c60c3a53c46bab",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/individual/structure-14.png",
+    "bytes": 10869,
+    "sha256": "9a357508c4fb9615dba79119c1823cfcf11e6b65909cf60c18e363094d8c6054",
+    "width": 160,
+    "height": 160,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/structures/structures-atlas.webp",
+    "bytes": 145288,
+    "sha256": "80344eefbc9959c6eee836f400378a03d936cf5ee951f6d548fe4ea74f5d5081",
+    "width": 960,
+    "height": 480,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/broken-road-tile.png",
+    "bytes": 23974,
+    "sha256": "74a9640100cd0b894022c69799bd22b27e6d517c24be35b8f41aab71a5657258",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/broken-stone-tile.png",
+    "bytes": 10031,
+    "sha256": "0f293058535eedf8e46e03b08fc451b0b69797d4a5fe553b0890757ee7eb77bc",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/grass-and-stone-tile.png",
+    "bytes": 12278,
+    "sha256": "1c7168fbdd79689e169799c5c8ea173e2ea5f99f6df1a382e68fffa13dfad325",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/grass-tile-a.png",
+    "bytes": 9067,
+    "sha256": "e382e8db5d0fcaff586fda3c4d53e71b9bf1aefae5f56a5fb7b9c13d751cf4ae",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/grass-tile-b.png",
+    "bytes": 10057,
+    "sha256": "81219a99601dcbb23107ca4051da801aabdeea70a8809897ffa47e7be2a8da6a",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/moss-dirt-tile.png",
+    "bytes": 9249,
+    "sha256": "58ec23f1b784148a85b1ba2fead1bf40b43b402d83c0b2d1a953c0ea7387e9e3",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/moss-ground-tile.png",
+    "bytes": 9801,
+    "sha256": "3d4c828fa7694f816eda6aad838f3c8d8db522bc54c9dd740fcf607a50ebe9dc",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/rock-cliff-tile.png",
+    "bytes": 25649,
+    "sha256": "21e73a47cef8d3f7bbe79ef421a83b4388d4cbb63b6d81e07e2f9e3923e28a31",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/rocky-path-tile.png",
+    "bytes": 11339,
+    "sha256": "3fc68adfd309a897d307f764c3705cc6652d57458f79a8567b889905591cf1e8",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/stone-edge-tile.png",
+    "bytes": 11976,
+    "sha256": "613bb9c1fa3a0a1a82bbaaff35b86133530b3d6fc17830660a1dc4abdd4075a1",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/stone-ground-tile.png",
+    "bytes": 8334,
+    "sha256": "f5ce6af6fb287a40d880070220377f295a58ce23b51b06cd3fe7adc857e188ce",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/stone-paving-a.png",
+    "bytes": 10138,
+    "sha256": "3e3663ead702c109205f36e01e475c81c21e757907eaf4ec03df59479df1c652",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/stone-paving-b.png",
+    "bytes": 10129,
+    "sha256": "e28a2eefae86d0628f62b570a361a3f617a2b83d1ba09094b743308daaef016c",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/stone-paving-c.png",
+    "bytes": 10922,
+    "sha256": "a5c36386f3c5e2ac70a748af4bdfc16ce0a2cebe94e6f5e79a99ae78cbd39c22",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/water-and-bridge-tile.png",
+    "bytes": 16464,
+    "sha256": "9f94e9cb6796622e37d753f8826c7a6b6f70ce6d3f9d9a2a06009f7ea0828a40",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/individual/wet-stone-tile.png",
+    "bytes": 11944,
+    "sha256": "e5dbbb6853827cd00ec6022a79c8a07c9953cb80f93224cedb70be1f716640ad",
+    "width": 128,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/tiles/terrain-atlas.webp",
+    "bytes": 75346,
+    "sha256": "4913500cdb5f27085bf54e7b1e62effa78e334fbd9e13243a9d46cfa1141506c",
+    "width": 512,
+    "height": 384,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/ability-slot.png",
+    "bytes": 329,
+    "sha256": "617c9c475dcb96272d99f2e9ee9b95cd2557df472a3d30fdb7381810bbb8b900",
+    "width": 72,
+    "height": 72,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/button-hover.png",
+    "bytes": 366,
+    "sha256": "58ff93790b39c87e2af1c3e35f532e1523247358a966af93022503b5e136593c",
+    "width": 160,
+    "height": 56,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/button-normal.png",
+    "bytes": 368,
+    "sha256": "eec702b11823710eb765360dd0f5aa17ec14d4f2df6fd9e83ba161584b842a75",
+    "width": 160,
+    "height": 56,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/button-pressed.png",
+    "bytes": 369,
+    "sha256": "969416b4dd6384652f5def3d52dfbd95eb204e4739e548553ce4b95f165b61f6",
+    "width": 160,
+    "height": 56,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/experience-bar.png",
+    "bytes": 301,
+    "sha256": "ea2c25ad140409096bd670a901666216ffe1863219233a3227885f30cf4f7a7e",
+    "width": 256,
+    "height": 24,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/health-bar.png",
+    "bytes": 300,
+    "sha256": "b5be7247a1cbdd938b4e83c13eb289df1689b2a31d0dec28a96c30faf5cfdbf4",
+    "width": 256,
+    "height": 24,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/item-slot.png",
+    "bytes": 322,
+    "sha256": "70e340e064d23ea3751b71e2d0bc26bbe592e12c71af9077a03f1882197bd953",
+    "width": 72,
+    "height": 72,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/mana-bar.png",
+    "bytes": 302,
+    "sha256": "05632859105f2f1906283335213312dbf4389ce0576fbdba162149e28fb348a8",
+    "width": 256,
+    "height": 24,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/minimap-frame.png",
+    "bytes": 956,
+    "sha256": "01a18414a614170401456632f856212aa7c0146752ef9711af04ddfe42ccc09a",
+    "width": 196,
+    "height": 196,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/notification-frame.png",
+    "bytes": 611,
+    "sha256": "e282b443cfd2c7c0fb26945e38b511d0ee036a41caf711666bf0af21f2dc4403",
+    "width": 256,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/panel-large.png",
+    "bytes": 922,
+    "sha256": "2beeec058a4e1a218aebb10847f39192fec19046c49ab941bd1baf0114072486",
+    "width": 256,
+    "height": 144,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/panel-small.png",
+    "bytes": 677,
+    "sha256": "160f5a2acd56b4def7240252f78d5957e644e8889fcec1dad648a5a1a7d47f17",
+    "width": 160,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/tab.png",
+    "bytes": 429,
+    "sha256": "4df2f2ce0ce6e075b850661a6663743c341da146d786ad9f68b020cfbe424659",
+    "width": 128,
+    "height": 44,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/frames/ui-frames-preview.jpg",
+    "bytes": 32861,
+    "sha256": "4eb1135dad6b784bb96a43026281e003c52ed62e74f815d9bc9f3ecc8f33af18",
+    "width": 640,
+    "height": 720,
+    "mode": "RGB"
+  },
+  {
+    "path": "assets/ui/hud-reference.png",
+    "bytes": 177931,
+    "sha256": "f2f4e5b9f0c50ba6e52ed255c680ee61616016c2732a0664e71123d79f63d201",
+    "width": 588,
+    "height": 220,
+    "mode": "RGB"
+  },
+  {
+    "path": "assets/ui/icons/individual/gold-coin.png",
+    "bytes": 18934,
+    "sha256": "14ea61daffce3cab3e8717741204f8e77e6f10b9f5ad5d34306c8a2906fe876c",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/health-potion.png",
+    "bytes": 15719,
+    "sha256": "b09228dc59be481e75e4c9bacaa33f58b282d64b13fbe55298e321c2891b3cd0",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-01.png",
+    "bytes": 3290,
+    "sha256": "38d7285ed070ba14ea30510dbe6e968f9ac4c6a66df813cf2f1d6684d0b19493",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-02.png",
+    "bytes": 3484,
+    "sha256": "183f4fd9dd961fa1bef01666c832301dfd7b904ff2fc852101e8d331088154ce",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-03.png",
+    "bytes": 3262,
+    "sha256": "0e0cc9f7ee31c0f290e3d4ca3d64fb5be024098e4c39a51301c9d34495d475f3",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-04.png",
+    "bytes": 3704,
+    "sha256": "cd515b9cdf26c119ac4e0de6d762b5d7ee510860e347ccae27f8b44c58067e0f",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-05.png",
+    "bytes": 3659,
+    "sha256": "b55cff1f78b741b0c78f0197729d8a62a2cc378fff972246bc7f7719478c6e51",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-06.png",
+    "bytes": 3770,
+    "sha256": "83009bf941559abc18666d53f4b29f9ec19e35cb8d6a5dbf9a4fcc13a0fa079f",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-07.png",
+    "bytes": 3746,
+    "sha256": "21d824d3c3c49b4380c89647ed540f38977da2a99ba2aecc5c2ffcb956eab2b5",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-08.png",
+    "bytes": 3633,
+    "sha256": "bb5565f9e7744e0d0598c9962e2d6db1cebf111862ab25e29c37cb1c4e79c7e9",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-09.png",
+    "bytes": 4207,
+    "sha256": "01843dbcb51233e75faf0e7015842d369f70fafc292718418280b3ea71e68349",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-10.png",
+    "bytes": 4706,
+    "sha256": "9cd019c2363e5c014d0f8508d90158301f243549b8fe3993becb4c67fea89f54",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-11.png",
+    "bytes": 3684,
+    "sha256": "2ca6e4eba4a8357a11dad4d1ffe2f40b8dda2e6b96f72c27da815fdd8efe184d",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-12.png",
+    "bytes": 4226,
+    "sha256": "b95ba520b9e87a8bd5679e6f97eb9703ac01dd9b2d14beb50d165781b236cd0b",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-13.png",
+    "bytes": 4147,
+    "sha256": "544e7ae25d7343fe715bc79769bc1ca8ccfe37df65f7e27b8de961762c17d85a",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-14.png",
+    "bytes": 4271,
+    "sha256": "8890dd32937233e8e04475e3c422216620f8175d060c19c322fd550a0550660d",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-15.png",
+    "bytes": 3799,
+    "sha256": "32781c27c3ca375fcb2e137ab95d661194a92289400e0dc4273b26f9e5b2f832",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-16.png",
+    "bytes": 4088,
+    "sha256": "a00545fc7cc2578e763c582b39fb5ac9ef25ad2b8f18faead32b7e64376f966d",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-17.png",
+    "bytes": 4614,
+    "sha256": "d96772bc9bd184b5a8bb5960b82ddf43508a0001e76db323d664ea197e66ec95",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-18.png",
+    "bytes": 4091,
+    "sha256": "90f5ebc112062f3c111a4165d724428306621c317380407b7533bb6da7a5e4ed",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-19.png",
+    "bytes": 4174,
+    "sha256": "aa6d35707690ac69e245c255bccaec4a2a1d9a8fea8561ad2bf0d3786e6564bd",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-20.png",
+    "bytes": 4234,
+    "sha256": "678aee57b87f63104b756b6e057f4e3b43595c730b7d26d96be7e1c2652d7685",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-21.png",
+    "bytes": 4327,
+    "sha256": "1bae6c7d996e4cfeb6174edcb633b5fbdfbc163e5586e2ac1665132aee0aaff4",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-22.png",
+    "bytes": 5078,
+    "sha256": "627397142d0e0a9d5f74a237cbd656b5ce2f08ed16f932de6e38aea7f241205c",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-23.png",
+    "bytes": 5920,
+    "sha256": "9408d5ad49ed202301b81faadc6a42e4891f9bff6beebcfa89312f8525fb2ead",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-24.png",
+    "bytes": 5472,
+    "sha256": "3822087db4e7beb20b77227ae0596786386d32ac5af6d1cb704748ff81448680",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-25.png",
+    "bytes": 4819,
+    "sha256": "70329f7f0a4539b8075676ce709c7ca43337fd14c998e0b1498c8413d1166a07",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-26.png",
+    "bytes": 5153,
+    "sha256": "e372596b5b8f2143ea8e6d80b91ec5b7b8bbf360cf3b02aed11a1ee8ca5acfa9",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/icons/individual/ui-icon-27.png",
+    "bytes": 4672,
+    "sha256": "d7a13897a41d3d48611cd791dabbfbcdaf6814dab3e3f6d55c53e63eb2ea456e",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/ui/minimap-reference.png",
+    "bytes": 37118,
+    "sha256": "adeffb3dbccf2465013b2d30902193c723d19dc7e651978f7251c4dabda5c115",
+    "width": 155,
+    "height": 151,
+    "mode": "RGB"
+  },
+  {
+    "path": "assets/ui/ui-icons-atlas.webp",
+    "bytes": 65406,
+    "sha256": "526e06ebbb54699ed25b30408667f04efdc54dc357c49c1eab1e3e3d6d55a283",
+    "width": 512,
+    "height": 256,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-01.png",
+    "bytes": 17665,
+    "sha256": "f6c1b1ba0c9a77c6a7688d791f8c19f4aed6d1805ca14c2515e55411e7a44434",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-02.png",
+    "bytes": 10546,
+    "sha256": "09b7e2539cc8d839b5a0224ce1538b3859a2f526d4a75a53ea010a5ab98af7c3",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-03.png",
+    "bytes": 12480,
+    "sha256": "708cb0c41068d8284d703e6cbab4f65541c9902afca59268dbcdeb23833f5686",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-04.png",
+    "bytes": 10204,
+    "sha256": "ea1e216d81c7d09b12dbc657c941602d5ceaa72cdbb6b1238bde4c17bda8aa70",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-05.png",
+    "bytes": 8410,
+    "sha256": "1e5f99053255c2bbb3887e3b9a690d96761dc688a75c9e2b82a1541445a6c448",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-06.png",
+    "bytes": 17978,
+    "sha256": "c6e9d83af5bd09f776896f117bee1cf655a61f1b5d8ab577af40a7f760420b51",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-07.png",
+    "bytes": 8315,
+    "sha256": "652fd1b1543d3c36d38b9b7691b248b1ce69d77a545e5fe6191359e3396a9a28",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-08.png",
+    "bytes": 4981,
+    "sha256": "a052218ea67f8593fdb2e14d693dfd3767358636a5ae27d6a156ae3e8698c0f2",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-09.png",
+    "bytes": 13950,
+    "sha256": "e772a97fcd1555e4616a28ec498b2b8d02b3cf3677e3844be8117404ed02b217",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-10.png",
+    "bytes": 6360,
+    "sha256": "7f4f373eb78e8755091258470d0e24621b1fd31f0a5cd8ea4674df65c3b1d73c",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-11.png",
+    "bytes": 5281,
+    "sha256": "0d7f86b32884a1eb232b553d76209b056587911adfdf713d3bea759d38f5f70a",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-12.png",
+    "bytes": 13130,
+    "sha256": "6f3d38854a1e3f36c3b86ec15eba2dfa7ef3ec105482ffa11ca69a06a97a1cf4",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-13.png",
+    "bytes": 10159,
+    "sha256": "9e6b64b766ab77aeb477405266691ce434cbf619f1756c04840628cebde1b42b",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-14.png",
+    "bytes": 11087,
+    "sha256": "fdaf50368b6706970486bb5e62e22d7c676a257a0a82cbbdbab98ce34370d230",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-15.png",
+    "bytes": 6412,
+    "sha256": "76e36a4706ba770966d717e11f96fc41c1ce58c7b2ffc4444a83bc941c318c34",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/individual/vfx-16.png",
+    "bytes": 6668,
+    "sha256": "03a2af1f09c092504683016cc849554eeb6c163a8db5c698bc5da16de2e91ec1",
+    "width": 96,
+    "height": 96,
+    "mode": "RGBA"
+  },
+  {
+    "path": "assets/vfx/vfx-atlas.webp",
+    "bytes": 60684,
+    "sha256": "06f51e3a64de1c35c5e7e1f117f2ce3c081bdb6e7d3dbddeff726ab8443e1286",
+    "width": 576,
+    "height": 288,
+    "mode": "RGBA"
+  }
+]

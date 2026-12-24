@@ -1,0 +1,346 @@
+{
+  "title": "ASCENSION — complete visual and audio asset bundle",
+  "created": "2026-12-24",
+  "style": "dark fantasy pixel-painted / isometric, matched to the user-provided library art",
+  "notes": [
+    "This is an asset-only pack. No game code or GitHub repository files were changed.",
+    "The previously prepared 25-hero art atlas and isometric village background are included at the root of assets/.",
+    "Audio files are original procedural synthesis made for this pack; no external samples or third-party music were used.",
+    "Creep sprites from the generated montage are static source sprites, not full walk/attack animation sets.",
+    "Some montage sprites are small (roughly 30–80 px). Use them as temporary game units / prototypes or test at the target camera scale.",
+    "HUD panel assets are reusable frames; minimap and HUD reference crops are concept screenshots, not production UI panels."
+  ],
+  "atlases": {
+    "heroes": {
+      "file": "assets/art-atlas.webp",
+      "cols": 8,
+      "rows": 4,
+      "cell": [
+        48,
+        48
+      ],
+      "frames": 25,
+      "extra_cells": [
+        "tree",
+        "tree-variant",
+        "rock",
+        "rune",
+        "mushrooms",
+        "reeds",
+        "lantern"
+      ]
+    },
+    "environment": {
+      "file": "assets/environment/environment-atlas.webp",
+      "cols": 4,
+      "rows": 4,
+      "cell": [
+        128,
+        128
+      ],
+      "frames": [
+        "pine-ancient",
+        "pine-young",
+        "dead-birch",
+        "mushroom-stump",
+        "moss-boulder",
+        "rune-monolith",
+        "fence-straight",
+        "fence-corner",
+        "ruined-wall",
+        "campfire",
+        "brazier",
+        "lantern-post",
+        "bandit-tent",
+        "stone-well",
+        "toxic-bog-pool",
+        "purple-portal-ruin"
+      ]
+    },
+    "environment-legacy": {
+      "file": "assets/environment/environment-legacy-atlas.webp",
+      "cols": 4,
+      "rows": 2,
+      "cell": [
+        128,
+        128
+      ],
+      "frames": [
+        "willow-tree",
+        "dead-tree",
+        "moss-rock-cluster",
+        "rune-stone",
+        "red-mushrooms",
+        "bog-reeds",
+        "lantern-post"
+      ]
+    },
+    "terrain": {
+      "file": "assets/tiles/terrain-atlas.webp",
+      "cols": 4,
+      "rows": 4,
+      "cell": [
+        128,
+        96
+      ],
+      "frames": [
+        "grass-tile-a",
+        "grass-tile-b",
+        "stone-paving-a",
+        "stone-paving-b",
+        "stone-paving-c",
+        "moss-dirt-tile",
+        "rocky-path-tile",
+        "stone-ground-tile",
+        "broken-stone-tile",
+        "moss-ground-tile",
+        "grass-and-stone-tile",
+        "wet-stone-tile",
+        "stone-edge-tile",
+        "water-and-bridge-tile",
+        "broken-road-tile",
+        "rock-cliff-tile"
+      ]
+    },
+    "creeps": {
+      "file": "assets/creeps/creeps-atlas.webp",
+      "cols": 8,
+      "rows": 4,
+      "cell": [
+        96,
+        128
+      ],
+      "frames": [
+        "minion-01",
+        "minion-02",
+        "minion-03",
+        "minion-04",
+        "minion-05",
+        "minion-06",
+        "minion-07",
+        "minion-08",
+        "minion-09",
+        "minion-10",
+        "minion-11",
+        "minion-12",
+        "minion-13",
+        "minion-14",
+        "neutral-monster-15",
+        "neutral-monster-16",
+        "neutral-monster-17",
+        "neutral-monster-18",
+        "neutral-monster-19",
+        "neutral-monster-20",
+        "neutral-monster-21",
+        "neutral-monster-22",
+        "neutral-monster-23",
+        "neutral-monster-24",
+        "neutral-forest-beast",
+        "neutral-spider"
+      ]
+    },
+    "structures": {
+      "file": "assets/structures/structures-atlas.webp",
+      "cols": 6,
+      "rows": 3,
+      "cell": [
+        160,
+        160
+      ],
+      "frames": [
+        "structure-01",
+        "structure-02",
+        "structure-03",
+        "structure-04",
+        "structure-05",
+        "structure-06",
+        "structure-07",
+        "structure-08",
+        "structure-09",
+        "structure-10",
+        "structure-11",
+        "structure-12",
+        "structure-13",
+        "structure-14",
+        "ruined-watchtower",
+        "stone-shrine-stairs"
+      ]
+    },
+    "props": {
+      "file": "assets/props/props-atlas.webp",
+      "cols": 6,
+      "rows": 5,
+      "cell": [
+        128,
+        128
+      ],
+      "frames": [
+        "forest-prop-01",
+        "forest-prop-02",
+        "forest-prop-03",
+        "forest-prop-04",
+        "forest-prop-05",
+        "forest-prop-06",
+        "forest-prop-07",
+        "forest-prop-08",
+        "forest-prop-09",
+        "forest-prop-10",
+        "forest-prop-11",
+        "forest-prop-12",
+        "forest-prop-13",
+        "forest-prop-14",
+        "forest-prop-15",
+        "forest-prop-16",
+        "forest-prop-17",
+        "forest-prop-18",
+        "forest-prop-19",
+        "forest-prop-20",
+        "forest-prop-21",
+        "forest-prop-22",
+        "forest-prop-23",
+        "forest-prop-24",
+        "forest-prop-25",
+        "forest-prop-26",
+        "forest-prop-27",
+        "forest-prop-28",
+        "forest-prop-29",
+        "forest-prop-30"
+      ]
+    },
+    "ui-icons": {
+      "file": "assets/ui/ui-icons-atlas.webp",
+      "cols": 8,
+      "rows": 4,
+      "cell": [
+        64,
+        64
+      ],
+      "frames": [
+        "ui-icon-01",
+        "ui-icon-02",
+        "ui-icon-03",
+        "ui-icon-04",
+        "ui-icon-05",
+        "ui-icon-06",
+        "ui-icon-07",
+        "ui-icon-08",
+        "ui-icon-09",
+        "ui-icon-10",
+        "ui-icon-11",
+        "ui-icon-12",
+        "ui-icon-13",
+        "ui-icon-14",
+        "ui-icon-15",
+        "ui-icon-16",
+        "ui-icon-17",
+        "ui-icon-18",
+        "ui-icon-19",
+        "ui-icon-20",
+        "ui-icon-21",
+        "ui-icon-22",
+        "ui-icon-23",
+        "ui-icon-24",
+        "ui-icon-25",
+        "ui-icon-26",
+        "ui-icon-27",
+        "gold-coin",
+        "health-potion"
+      ]
+    },
+    "vfx": {
+      "file": "assets/vfx/vfx-atlas.webp",
+      "cols": 6,
+      "rows": 3,
+      "cell": [
+        96,
+        96
+      ],
+      "frames": [
+        "vfx-01",
+        "vfx-02",
+        "vfx-03",
+        "vfx-04",
+        "vfx-05",
+        "vfx-06",
+        "vfx-07",
+        "vfx-08",
+        "vfx-09",
+        "vfx-10",
+        "vfx-11",
+        "vfx-12",
+        "vfx-13",
+        "vfx-14",
+        "vfx-15",
+        "vfx-16"
+      ]
+    }
+  },
+  "individual_sprite_dirs": [
+    "assets/environment/individual/",
+    "assets/tiles/individual/",
+    "assets/creeps/individual/",
+    "assets/structures/individual/",
+    "assets/props/individual/",
+    "assets/ui/icons/individual/",
+    "assets/vfx/individual/"
+  ],
+  "ui_frames": [
+    "assets/ui/frames/ability-slot.png",
+    "assets/ui/frames/button-hover.png",
+    "assets/ui/frames/button-normal.png",
+    "assets/ui/frames/button-pressed.png",
+    "assets/ui/frames/experience-bar.png",
+    "assets/ui/frames/health-bar.png",
+    "assets/ui/frames/item-slot.png",
+    "assets/ui/frames/mana-bar.png",
+    "assets/ui/frames/minimap-frame.png",
+    "assets/ui/frames/notification-frame.png",
+    "assets/ui/frames/panel-large.png",
+    "assets/ui/frames/panel-small.png",
+    "assets/ui/frames/tab.png"
+  ],
+  "ui_reference_images": [
+    "assets/ui/hud-reference.png",
+    "assets/ui/minimap-reference.png"
+  ],
+  "audio": {
+    "music": [
+      {
+        "file": "assets/audio/music/music-menu.ogg",
+        "duration_seconds": 68,
+        "loop": true
+      },
+      {
+        "file": "assets/audio/music/music-battle.ogg",
+        "duration_seconds": 64,
+        "loop": true
+      },
+      {
+        "file": "assets/audio/music/ambience-forest.ogg",
+        "duration_seconds": 60,
+        "loop": true
+      }
+    ],
+    "sfx": [
+      "assets/audio/sfx/sfx-arrow-release.ogg",
+      "assets/audio/sfx/sfx-button-click.ogg",
+      "assets/audio/sfx/sfx-coin-pickup.ogg",
+      "assets/audio/sfx/sfx-footstep-mud.ogg",
+      "assets/audio/sfx/sfx-heal.ogg",
+      "assets/audio/sfx/sfx-hit.ogg",
+      "assets/audio/sfx/sfx-level-up.ogg",
+      "assets/audio/sfx/sfx-portal-open.ogg",
+      "assets/audio/sfx/sfx-spell-cast.ogg",
+      "assets/audio/sfx/sfx-spell-impact.ogg",
+      "assets/audio/sfx/sfx-sword-swing.ogg",
+      "assets/audio/sfx/sfx-tower-destroy.ogg",
+      "assets/audio/sfx/sfx-tower-hit.ogg",
+      "assets/audio/sfx/sfx-unit-death.ogg"
+    ]
+  },
+  "legacy_crops_source": "Пиксельный атлас тёмного фэнтези.png",
+  "previous_assets": [
+    "assets/art-atlas.webp",
+    "assets/hub-village.webp"
+  ]
+}

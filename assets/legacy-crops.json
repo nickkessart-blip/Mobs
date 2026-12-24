@@ -1,0 +1,120 @@
+{
+  "source": "Пиксельный атлас тёмного фэнтези.png",
+  "crop_boxes": {
+    "guard-blue-heavy": [
+      32,
+      50,
+      208,
+      268
+    ],
+    "scout-red": [
+      291,
+      57,
+      215,
+      253
+    ],
+    "ranger-green": [
+      519,
+      75,
+      176,
+      239
+    ],
+    "skeleton-guard": [
+      768,
+      75,
+      161,
+      229
+    ],
+    "fire-mage-red": [
+      1001,
+      49,
+      162,
+      258
+    ],
+    "brute-spiked": [
+      1258,
+      31,
+      252,
+      293
+    ],
+    "ruined-watchtower": [
+      522,
+      324,
+      222,
+      399
+    ],
+    "stone-shrine-stairs": [
+      744,
+      334,
+      276,
+      389
+    ],
+    "willow-tree": [
+      998,
+      330,
+      301,
+      393
+    ],
+    "dead-tree": [
+      1298,
+      347,
+      218,
+      373
+    ],
+    "neutral-forest-beast": [
+      17,
+      392,
+      238,
+      282
+    ],
+    "neutral-spider": [
+      268,
+      449,
+      223,
+      203
+    ],
+    "moss-rock-cluster": [
+      23,
+      731,
+      260,
+      258
+    ],
+    "rune-stone": [
+      304,
+      714,
+      221,
+      265
+    ],
+    "red-mushrooms": [
+      554,
+      776,
+      174,
+      184
+    ],
+    "bog-reeds": [
+      742,
+      753,
+      220,
+      236
+    ],
+    "lantern-post": [
+      978,
+      750,
+      173,
+      228
+    ],
+    "gold-coin": [
+      1225,
+      821,
+      83,
+      100
+    ],
+    "health-potion": [
+      1377,
+      811,
+      79,
+      121
+    ]
+  },
+  "note": "Coordinates are x,y,width,height in the 1536x1024 source image."
+}
