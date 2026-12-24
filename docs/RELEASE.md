@@ -3,11 +3,11 @@
 Workflow `.github/workflows/pages.yml` запускает:
 1. Проверку синтаксиса всех модулей.
 2. Детерминированные тесты ИИ, волн, курсора, гачи и наград.
-3. Browser smoke в Chromium на desktop и Android-like landscape touch.
-4. Публикацию корня репозитория в GitHub Pages.
+3. Browser smoke в Chromium на desktop и Android-like landscape touch: ручная покупка предмета, переходы по четырём этапам и финал престижа.
+4. Публикацию компактного runtime-каталога `_site` в GitHub Pages.
 
-Для первого включения репозитория нужно один раз открыть **Settings → Pages** и выбрать **Build and deployment → Source: GitHub Actions**. После этого каждый push в `main` проверяется и публикует статическую игру.
+Для первого включения репозитория нужно один раз открыть **Settings → Pages** и выбрать **Build and deployment → Source: GitHub Actions**. Это действие требует административной настройки репозитория; токен текущего CI имеет только `pages: write` и не может сам включить Pages. После включения каждый push в `main` проверяется и публикует статическую игру.
 
 Ожидаемый адрес проекта: `https://nickkessart-blip.github.io/Mobs/`. Считать страницу опубликованной можно только после успешного job Deploy to GitHub Pages и проверки URL в браузере.
 
-Runtime офлайн-first: Phaser локальный, ассеты процедурные, внешних запросов к CDN нет. Service worker активируется на HTTPS и кеширует базовый runtime.
+Runtime офлайн-first: Phaser локальный, ассеты процедурные, внешних запросов к CDN нет. Service worker активируется на HTTPS и кеширует базовый runtime. Документация, тесты и зависимости разработчика не входят в опубликованный `_site`.
