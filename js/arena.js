@@ -28,7 +28,8 @@ export class ArenaScene extends Phaser.Scene{
     this.parent=document.getElementById("game");
     this.W=this.scale.gameSize.width||1280;this.H=this.scale.gameSize.height||720;
     this.world=this.add.container(0,0);
-    this.terrain=this.add.image(this.W/2,this.H/2,"arenaMap").setDisplaySize(this.W,this.H);
+    const terrainScale=Math.max(this.W/1280,this.H/720);
+    this.terrain=this.add.image(this.W/2,this.H/2,"arenaMap").setDisplaySize(1280*terrainScale,720*terrainScale);
     this.world.add(this.terrain);
     this.bg=this.add.graphics();this.world.add(this.bg);this.drawMap();
     this.unitLayer=this.add.container(0,0);this.fxLayer=this.add.container(0,0);
