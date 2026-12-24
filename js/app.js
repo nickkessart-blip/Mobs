@@ -22,7 +22,7 @@ function loadSave(){
 
 class AscensionApp{
   constructor(){
-    this.save=loadSave();this.run=this.save.run||null;this.activeTab="run";this.arenaGame=null;this.arenaScene=null;
+    this.save=loadSave();this.run=this.save.run||null;this.activeTab="run";this.selectedBuilding="keep";this.selectedHeroDetail=this.save.team[0]||"guard";this.arenaGame=null;this.arenaScene=null;
     this.selectedShopHero=this.save.team[0]||"guard";this.tutorialElapsed=0;this.tutorialBossShown=false;this.tutorialActive=false;this.resultHandled=false;this.pullResults=[];
     this.awardOffline();this.persist();this.installTouchActivation();this.bindUI();this.renderHub();this.updateTop();
     window.AscensionApp=this;
@@ -68,6 +68,10 @@ class AscensionApp{
   bindUI(){
     document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{this.activeTab=btn.dataset.tab;this.renderHub();}));
     $("hubContent").addEventListener("click",event=>{
+      const building=event.target.closest("[data-building]");
+      if(building){this.selectedBuilding=building.dataset.building;this.renderHub();return;}
+      const heroCard=event.target.closest("[data-hero-detail]");
+      if(heroCard){this.selectedHeroDetail=heroCard.dataset.heroDetail;this.selectedBuilding="training";this.renderHub();return;}
       const btn=event.target.closest("[data-action]");if(!btn)return;
       const action=btn.dataset.action;
       if(action==="start-tutorial")this.startTutorial();
@@ -79,7 +83,10 @@ class AscensionApp{
       if(action==="reroll-banner")this.rerollBanner();
       if(action==="buy-hero-perk")this.buyHeroPerk(btn.dataset.hero);
       if(action==="buy-meta")this.buyMeta(btn.dataset.key);
-      if(action==="show-all-heroes"){this.activeTab="codex";this.renderHub();}
+      if(action==="show-all-heroes"){this.selectedBuilding="barracks";this.renderHub();}
+      if(action==="toggle-team-hero")this.toggleTeamHero(btn.dataset.hero);
+      if(action==="open-building"){this.selectedBuilding=btn.dataset.building;this.renderHub();}
+      if(action==="back-to-roster"){this.selectedBuilding="barracks";this.renderHub();}
     });
     $("hubContent").addEventListener("change",event=>{
       const select=event.target.closest("[data-slot]");if(!select)return;
@@ -122,18 +129,102 @@ class AscensionApp{
     $("stageTitle").textContent="Этап "+(this.run?.stage||1);
     $("waveLabel").textContent="Волна 0/"+(C.PROGRESSION.wavesPerStage[(this.run?.stage||1)-1]||3);
   }
+  heroSpriteStyle(key){
+    const index=Math.max(0,C.HEROES.findIndex(hero=>hero.key===key));
+    const frame=Math.min(24,index),col=frame%5,row=Math.floor(frame/5);
+    return "background-position:"+(col*25)+"% "+(row*20)+"%;";
+  }
+  heroPortrait(key,small=false){
+    return '<span class="sprite-portrait '+(small?"small":"")+'" style="'+this.heroSpriteStyle(key)+'" aria-hidden="true"></span>';
+  }
   renderHub(){
     $("hubView").classList.add("active");$("arenaView").classList.remove("active");
-    document.querySelectorAll(".tab").forEach(btn=>btn.classList.toggle("active",btn.dataset.tab===this.activeTab));
     const host=$("hubContent");
-    if(this.activeTab==="run")host.innerHTML=this.renderRunTab();
-    if(this.activeTab==="team")host.innerHTML=this.renderTeamTab();
-    if(this.activeTab==="portal")host.innerHTML=this.renderPortalTab();
-    if(this.activeTab==="meta")host.innerHTML=this.renderMetaTab();
-    if(this.activeTab==="codex")host.innerHTML=this.renderCodexTab();
+    const team=this.save.team.slice(0,3).map((key,i)=>{
+      const h=getHero(key);if(!h)return "";
+      return '<button class="hub-team-card '+(this.selectedHeroDetail===key?"selected":"")+'" data-hero-detail="'+esc(key)+'">'+this.heroPortrait(key)+'<b>'+esc(h.name)+'</b><small>'+esc(h.role)+" · Lv."+((this.save.heroPerks?.[key]||0)+1)+'</small></button>';
+    }).join("");
+    const progress=this.run?.completedStages||0,stage=this.run?.stage||1;
+    const steps=[1,2,3,4].map(n=>'<i class="'+(n<=progress?"done":"")+'"></i>').join("");
+    const status=!this.save.tutorialDone
+      ? '<small>ПЕРВЫЙ ВХОД</small><strong>Обучение ещё не пройдено</strong><p>Освой бой, ручную покупку предметов и управление целью.</p>'
+      : '<small>ПРЕСТИЖ '+(this.save.prestiges+1)+'</small><strong>Этап '+stage+' из 4</strong><div class="hub-progress">'+steps+'</div><p>'+(this.run?"Забег сохранён. Золото: "+this.run.gold:"База готова к следующему походу.")+'</p>';
+    const buildings=[
+      ["castle","keep","Замок"],["barracks","barracks","Казармы"],["forge","forge","Кузница"],
+      ["portal","portal","Портал"],["market","market","Лавка"],["shrine","shrine","Святилище"],["training","training","Площадка героев"]
+    ];
+    const hotspots=buildings.map(b=>'<button class="building-hotspot '+b[0]+' '+(this.selectedBuilding===b[1]?"active":"")+'" data-building="'+b[1]+'">'+b[2]+'</button>').join("");
+    const canStart=this.save.tutorialDone;
+    host.innerHTML='<div class="hub-screen">'+
+      '<section class="hub-map">'+
+        '<div class="hub-map-top"><strong>ASCENSION</strong><span>ЦИТАДЕЛЬ · ПРЕСТИЖ I</span></div>'+
+        '<div class="hub-status">'+status+'</div>'+
+        hotspots+
+        '<button class="hub-start" data-action="'+(!this.save.tutorialDone?"start-tutorial":(this.run?"continue-run":"new-run"))+'">'+(!this.save.tutorialDone?"Начать обучение":(this.run?"Продолжить забег":"⚔  Начать бой"))+'</button>'+
+      '</section>'+
+      '<section class="hub-bottom">'+
+        '<div class="hub-team-panel"><div class="hub-panel-head"><strong>ОТРЯД · '+this.save.team.length+'/3</strong><button class="secondary-button" data-building="barracks">Изменить</button></div><div class="hub-team-cards">'+team+'</div>'+
+        '<div class="team-synergy">'+(C.SYNERGIES.filter(x=>x.heroes.every(k=>this.save.team.includes(k))).map(x=>esc(x.name)+" · "+esc(x.effect)).join("<br>")||"Собери подходящую пару, чтобы открыть синергию.")+'</div></div>'+
+        '<div class="hub-drawer"><div class="drawer-head"><strong>'+this.buildingTitle(this.selectedBuilding)+'</strong><span class="note">'+this.buildingSubtitle(this.selectedBuilding)+'</span></div><div class="drawer-content">'+this.renderBuildingContent()+'</div></div>'+
+      '</section></div>';
     this.updateTop();
     if(this.offlineToast){this.toast(this.offlineToast);this.offlineToast=null;}
     window.__GAME_STATS__={scene:"hub",fps:0,stage:this.run?.stage||0,wave:0,gold:this.run?.gold||0,enemies:0};
+  }
+  buildingTitle(key){
+    return ({keep:"ЦИТАДЕЛЬ",barracks:"КАЗАРМЫ",training:"ГЕРОЙ · ЛИЧНОЕ ДЕЛО",forge:"КУЗНИЦА",market:"ТОРГОВАЯ ЛАВКА",portal:"ПОРТАЛ ГЕРОЕВ",shrine:"СВЯТИЛИЩЕ МЕТЫ"})[key]||"ЦИТАДЕЛЬ";
+  }
+  buildingSubtitle(key){
+    return ({keep:"Управление престижем и походом",barracks:"Состав команды и коллекция",training:"История · навыки · развитие",forge:"Снаряжение и подготовка",market:"Предметы и расходники",portal:"Призывы и гарантии",shrine:"Постоянные улучшения"})[key]||"База";
+  }
+  renderBuildingContent(){
+    if(this.selectedBuilding==="barracks")return this.renderTeamTab();
+    if(this.selectedBuilding==="training")return this.renderHeroDetail(this.selectedHeroDetail);
+    if(this.selectedBuilding==="portal")return this.renderPortalTab();
+    if(this.selectedBuilding==="shrine")return this.renderMetaTab();
+    if(this.selectedBuilding==="forge"||this.selectedBuilding==="market")return this.renderHubMarket();
+    return this.renderKeepPanel();
+  }
+  renderKeepPanel(){
+    const stage=this.run?.stage||1,progress=this.run?.completedStages||0;
+    const button=!this.save.tutorialDone
+      ? '<button class="primary-button" data-action="start-tutorial">Начать обучение</button>'
+      : this.run
+        ? '<div class="button-row"><button class="primary-button" data-action="continue-run">Продолжить этап '+stage+'</button><button class="danger-button" data-action="new-run">Сбросить забег</button></div>'
+        : '<button class="primary-button" data-action="new-run">Начать первый этап</button>';
+    return '<div class="eyebrow">ГЛАВНОЕ ЗДАНИЕ</div><h1>Цитадель Вознесения</h1><p class="lead">Отсюда начинается каждый поход. Собирай отряд в казармах, усиливай героев, открывай новые судьбы через портал и проходи четыре испытания первого престижа.</p>'+
+      '<div class="stat-strip"><div class="stat"><strong>'+stage+'/4</strong><small>этап забега</small></div><div class="stat"><strong>'+progress+'/4</strong><small>победы</small></div><div class="stat"><strong>'+this.save.owned.length+'</strong><small>героев открыто</small></div></div>'+
+      '<div class="button-row">'+button+'</div><p class="note">Золото используется в бою. Эссенция открывает мета-улучшения и призывы; дубликаты превращаются в пыль.</p>';
+  }
+  renderHubMarket(){
+    return '<div class="eyebrow">КУЗНИЦА И СНАРЯЖЕНИЕ</div><h1>Подготовка к походу</h1><p class="lead">В бою предметы покупаются вручную за золото и назначаются конкретному герою. Открой магазин во время забега, чтобы покупать предметы прямо на линии.</p>'+
+      '<div class="shop-items">'+C.ITEMS.map(item=>'<div class="shop-item"><strong>'+esc(item.name)+'</strong><p>'+esc(item.desc)+'</p><small>'+item.cost+' золота · доступно в бою</small></div>').join("")+'</div>'+
+      '<div class="button-row"><button class="primary-button" data-action="'+(this.run?"continue-run":"new-run")+'">'+(this.run?"Вернуться в забег":"Начать поход")+'</button><button class="secondary-button" data-building="barracks">Выбрать героя</button></div>';
+  }
+  renderHeroDetail(heroKey){
+    const h=getHero(heroKey)||getHero("guard"),owned=this.save.owned.includes(h.key);
+    const level=this.save.heroPerks?.[h.key]||0,cost=(level+1)*60;
+    const lore={
+      guard:"Страж вырос в крепости на северной границе Нави. Когда старые ворота пали, он остался последним между тьмой и людьми — и поклялся больше не отступать.",
+      spear:"Копейщица — охотница из пограничных поселений. Она знает слабые места чудовищ и наносит короткие, точные удары, не позволяя врагу приблизиться.",
+      archer:"Лучница родилась среди лесных дозорных. Её стрелы находят цель даже сквозь болотный туман, а каждый бой делает её взгляд ещё точнее.",
+      healer:"Целительница служила при древнем источнике. Она лечит раны отряда и удерживает союзников на линии, пока остальные наносят решающий удар.",
+      bomber:"Подрывник собирает запретные смеси из пепла, спор и болотного газа. Его ловушки опасны для врага, но требуют аккуратного выбора момента."
+    };
+    const qNames={shield:"Каменная защита",pierce:"Пробивающий выпад",volley:"Залп трёх стрел",heal:"Живой источник",bomb:"Гремучая смесь",ward:"Оберег",bleed:"Кровавый след",drain:"Поглощение",frost:"Морозная печать",poison:"Токсичный след",summon:"Зов стража",execute:"Приговор",dash:"Рывок",mark:"Метка цели"};
+    const wNames={taunt:"Вызов",dash:"Стремительный шаг",retreat:"Отход",bless:"Благословение",mine:"Скрытая мина",ward:"Оберег",echo:"Эхо удара",silence:"Немота",poison:"Ядовитая зона",drain:"Кража жизни",lifesteal:"Голод крови",mark:"Знак охотника"};
+    const qDesc={shield:"Снижает входящий урон и удерживает внимание противников.",pierce:"Пробивает несколько целей на одной линии.",volley:"Быстро поражает несколько врагов в радиусе атаки.",heal:"Восстанавливает здоровье наиболее раненому союзнику.",bomb:"Взрывает область и задевает группу врагов.",ward:"Накладывает защитный щит на себя или союзника.",bleed:"Накладывает периодический урон и усиливает первый удар.",drain:"Наносит урон и возвращает часть здоровья герою.",frost:"Замедляет цель и мешает ей выйти из боя.",poison:"Оставляет опасную область с периодическим уроном.",summon:"Призывает помощника на линию.",execute:"Усиливает удар по ослабленной цели.",dash:"Сближает героя с противником.",mark:"Помечает цель, увеличивая получаемый ею урон."};
+    const wDesc={taunt:"Провоцирует врагов рядом и защищает союзников.",dash:"Быстро меняет позицию и сокращает дистанцию.",retreat:"Отходит от опасности, сохраняя дальнюю дистанцию.",bless:"Усиливает союзника и ускоряет восстановление.",mine:"Оставляет ловушку на пути врага.",ward:"Создаёт дополнительный защитный барьер.",echo:"Повторяет часть следующей атаки.",silence:"На короткое время мешает врагу применять умения.",poison:"Распространяет яд на ближайших противников.",drain:"Похищает жизненную силу противника.",lifesteal:"Временно усиливает вампиризм от атак.",mark:"Накладывает метку для приоритетной атаки."};
+    const sprite=this.heroPortrait(h.key);
+    return '<div class="hero-detail"><div class="hero-detail-art">'+sprite+'</div><div class="hero-detail-info">'+
+      '<div class="eyebrow">'+(owned?"ОТКРЫТЫЙ ГЕРОЙ":"ЗАПИСЬ АРХИВА")+' · '+esc(h.rarity.toUpperCase())+'</div><h2>'+esc(h.name)+'</h2><div class="hero-role">'+esc(h.role.toUpperCase())+' · УРОВЕНЬ '+(level+1)+'</div>'+
+      '<div class="hero-lore">'+esc(lore[h.key]||"Этот герой пришёл из одного из забытых миров. Его прошлое связано с разломами Нави, а сила раскрывается через сражения и личные знаки.")+'</div>'+
+      '<div class="hero-skill-grid"><div class="hero-skill"><span class="skill-key">Q</span><div><b>'+esc(qNames[h.q]||h.tag)+'</b><small>'+esc(qDesc[h.q]||"Боевой навык, который помогает отряду контролировать линию.")+'</small></div></div>'+
+      '<div class="hero-skill"><span class="skill-key">W</span><div><b>'+esc(wNames[h.w]||"Тактический приём")+'</b><small>'+esc(wDesc[h.w]||"Тактический приём для выживания или добивания цели.")+'</small></div></div></div>'+
+      '<div class="hero-detail-actions"><span class="note">Пробуждение: '+level+'/3 · '+cost+' пыли</span>'+
+      '<button class="primary-button" data-action="buy-hero-perk" data-hero="'+h.key+'" '+(!owned||level>=3||this.save.dust<cost?"disabled":"")+'>'+(!owned?"Нужно открыть героя":level>=3?"Максимальный уровень":"Пробудить · "+cost+" ◆")+'</button>'+
+      '<button class="secondary-button" data-action="toggle-team-hero" data-hero="'+h.key+'" '+(!owned?"disabled":"")+'>'+(this.save.team.includes(h.key)?"В составе отряда":"Добавить в отряд")+'</button>'+
+      '<button class="secondary-button" data-action="back-to-roster">Назад к героям</button></div></div></div>';
   }
   renderRunTab(){
     const run=this.run;
@@ -145,11 +236,25 @@ class AscensionApp{
   }
   renderTeamTab(){
     const owned=this.save.owned.map(key=>getHero(key)).filter(Boolean);
-    const options=owned.map(h=>'<option value="'+esc(h.key)+'">'+esc(h.name)+' · '+esc(h.role)+'</option>').join("");
     const slots=this.save.team.map((key,i)=>'<div class="team-slot"><label>СЛОТ '+(i+1)+'</label><select data-slot="'+i+'">'+owned.map(h=>'<option value="'+esc(h.key)+'" '+(h.key===key?"selected":"")+'>'+esc(h.name)+' — '+esc(h.short)+'</option>').join("")+'</select></div>').join("");
-    const cards=owned.map(h=>'<div class="hero-card '+(this.save.team.includes(h.key)?"selected":"")+'"><div class="hero-title"><span class="hero-icon">'+this.roleIcon(h.role)+'</span>'+esc(h.name)+'</div><p>'+esc(h.short)+' · Q/W: '+esc(h.tag)+'</p><div class="hero-meta"><span>'+esc(h.role)+'</span><span>'+esc(h.rarity)+'</span></div></div>').join("");
-    const synergies=C.SYNERGIES.filter(s=>s.heroes.every(k=>this.save.team.includes(k)));
-    return '<div class="eyebrow">СБОРКА ОТРЯДА</div><h1>ТРИ СУДЬБЫ</h1><p class="lead">В первом престиже всегда три места. Редкость героя меняет механику, но не базовые характеристики. Переставляй героев в слотах ниже.</p><div class="team-slots">'+slots+'</div><div class="card"><h3>Активные синергии</h3>'+(synergies.length?synergies.map(s=>'<p class="note"><b>'+esc(s.name)+'</b> — '+esc(s.effect)+'</p>').join(""):'<p class="note">Пока нет активной синергии. Попробуй подобрать пару из стартовых героев.</p>')+'</div><div class="eyebrow" style="margin:18px 0 10px">ДОСТУПНЫЕ ГЕРОИ</div><div class="hero-grid">'+cards+'</div><p class="note" style="margin-top:12px">Новых героев можно получить через Портал. В поздних престижах планируется расширение команды до пяти героев.</p>';
+    const cards=owned.map(h=>'<button class="hero-card '+(this.save.team.includes(h.key)?"selected":"")+'" data-hero-detail="'+esc(h.key)+'"><div class="hero-title">'+this.heroPortrait(h.key,true)+esc(h.name)+'</div><p>'+esc(h.short)+'</p><div class="hero-meta"><span>'+esc(h.role)+'</span><span>'+esc(h.rarity)+'</span></div></button>').join("");
+    const synergies=C.SYNERGIES.filter(item=>item.heroes.every(key=>this.save.team.includes(key)));
+    return '<div class="eyebrow">КАЗАРМЫ · КОЛЛЕКЦИЯ</div><h1>Герои и отряд</h1><p class="lead">Выбери три открытых героя. Нажми на карточку, чтобы прочитать историю, изучить навыки и потратить пыль на пробуждение.</p>'+
+      '<div class="team-slots">'+slots+'</div><div class="card"><h3>Синергии отряда</h3>'+(synergies.length?synergies.map(item=>'<p class="note"><b>'+esc(item.name)+'</b> — '+esc(item.effect)+'</p>').join(""):'<p class="note">Пока нет активной синергии. Попробуй другую комбинацию героев.</p>')+'</div>'+
+      '<div class="eyebrow" style="margin:14px 0 8px">ОТКРЫТЫЕ ГЕРОИ</div><div class="hero-grid">'+cards+'</div>';
+  }
+  toggleTeamHero(heroKey){
+    if(!this.save.owned.includes(heroKey))return;
+    const index=this.save.team.indexOf(heroKey);
+    if(index>=0){
+      if(this.save.team.length<=1){this.toast("В отряде должен остаться хотя бы один герой.");return;}
+      this.save.team.splice(index,1);
+    }else{
+      const slot=this.save.team.length<3?this.save.team.length:2;
+      this.save.team[slot]=heroKey;
+    }
+    this.save.team=this.save.team.slice(0,3);
+    this.persist();this.renderHub();
   }
   renderPortalTab(){
     const key=this.save.activeBanner||"standard",banner=C.GACHA.banners[key],g=this.save.gacha[key];
