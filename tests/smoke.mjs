@@ -50,6 +50,7 @@ async function testContext(context,label){
     });
     const buttonBox=await page.locator("#openShop").boundingBox();
     if(!buttonBox)throw new Error("mobile shop button has no layout box");
+    if(buttonBox.y+buttonBox.height>412)throw new Error("mobile shop button is below the viewport: "+JSON.stringify(buttonBox));
     await page.touchscreen.tap(Math.round(buttonBox.x+buttonBox.width/2),Math.round(buttonBox.y+buttonBox.height/2));
     await delay(250);
   }else{
