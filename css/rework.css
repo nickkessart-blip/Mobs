@@ -184,6 +184,7 @@ html,body{background:#0d1420}
 .cursor-help{color:#c8d3df;font-size:9px}
 .cursor-glyph{color:#ffd36b}
 .bottom-actions button{background:#1b2b43;border-color:#637993}
+#cursorLockToggle{border-color:#d6ad5b;color:#ffdc8c}
 .shop-panel{
   right:220px;bottom:60px;background:linear-gradient(145deg,#26334a,#111b2a);
   border:2px solid #7e91aa;border-radius:10px;box-shadow:0 18px 50px #000c
@@ -231,6 +232,7 @@ button:disabled{opacity:.42;filter:grayscale(.45)}
  .side-hint{font-size:7px;min-height:18px}.battle-log{display:none}
  .arena-bottom{height:36px;min-height:36px;padding:0 6px}
  .bottom-actions{gap:4px}.bottom-actions button{min-height:30px;padding:3px 7px;font-size:8px}
+ #cursorLockToggle{display:none}
  #miniMapCanvas{width:130px;height:75px;left:7px;top:7px}
  .map-objective{width:150px;right:7px;top:7px;padding:6px}
  .map-objective strong{font-size:9px;margin:3px 0}.map-objective span{font-size:7px}
