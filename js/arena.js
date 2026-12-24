@@ -20,6 +20,9 @@ export class ArenaScene extends Phaser.Scene{
     this.cursorTarget=null;this.cursorLock=0;this.cursorStun=0;
     this.paused=false;this.speed=1;this.finished=false;this.elapsed=0;this._id=0;this.boss=null;
   }
+  preload(){
+    this.load.spritesheet("unitAtlas","./assets/unit-atlas.webp",{frameWidth:80,frameHeight:80});
+  }
   create(){
     this.parent=document.getElementById("game");
     this.W=this.scale.gameSize.width||1280;this.H=this.scale.gameSize.height||720;
@@ -28,12 +31,14 @@ export class ArenaScene extends Phaser.Scene{
     this.unitLayer=this.add.container(0,0);this.fxLayer=this.add.container(0,0);
     this.overlay=this.add.graphics().setDepth(210);
     this.camera=this.cameras.main;this.camera.setBackgroundColor("#0d160f");
-    this.spawnBases();this.spawnHeroes();this.spawnCamps();
+    this.spawnBases();this.spawnHeroes();this.spawnCamps();this.spawnEnemyHeroes();
     this.waveLimit=C.PROGRESSION.wavesPerStage[(this.session.stage||1)-1]||3;
     this.waveOffset=this.session.waveOffset||0;
     this.nextWave=3;
+    this.pointerInside=false;this.pointerScreen={x:this.W/2,y:this.H/2};
     this.input.on("pointermove",p=>this.setPointer(p));
     this.input.on("pointerdown",p=>this.pointerDown(p));
+    this.input.on("gameout",()=>{const p=this.input.activePointer;if(p?.pointerType!=="touch"){this.pointerInside=false;this.cursorLock=0;this.cursorTarget=null;}});
     this.input.mouse.disableContextMenu();
     this.resizeHandler=()=>this.resizeCanvas();this.scale.on("resize",this.resizeHandler);
     this.events.once("shutdown",()=>this.scale.off("resize",this.resizeHandler));
@@ -45,7 +50,7 @@ export class ArenaScene extends Phaser.Scene{
     const canvas=this.game.canvas; if(!canvas)return;
     canvas.style.width="100%";canvas.style.height="100%";canvas.style.objectFit="contain";
   }
-  iso(x,y,z=0){return {x:this.W/2+(x-500)*0.91+y*0.38,y:this.H*.48+y*0.27-(x-500)*0.13-z};}
+  iso(x,y,z=0){return {x:this.W/2+(x-500)*0.76+y*0.36,y:this.H*.46+(x-500)*0.28+y*0.42-z};}
   drawMap(){
     const g=this.bg;g.clear();
     g.fillStyle(0x17241a,1);g.fillRect(0,0,this.W,this.H);
@@ -80,7 +85,24 @@ export class ArenaScene extends Phaser.Scene{
     const u={id:"u"+(this._id=(this._id||0)+1),alive:true,attackTimer:0,thinkTimer:0,abilityQ:2,abilityW:4,regen:0,shield:0,shieldTimer:0,retreat:false,targetId:null,bless:0,stun:0,respawn:0,items:[], ...data};
     this.units.push(u);
     u.g=this.add.graphics();this.unitLayer.add(u.g);
+    const frame=this.spriteFrame(u);
+    if(frame!==null&&this.textures.exists("unitAtlas")){
+      u.sprite=this.add.image(0,0,"unitAtlas",frame).setOrigin(.5,.92);
+      this.unitLayer.add(u.sprite);
+    }
     return u;
+  }
+  spriteFrame(u){
+    if(u.type==="hero"){
+      const index=C.HEROES.findIndex(hero=>hero.key===u.heroKey);
+      return Math.max(0,Math.min(24,index<0?0:index));
+    }
+    if(u.type==="melee")return 25;
+    if(u.type==="ranged")return 26;
+    if(u.type==="fortified")return 25;
+    if(u.type==="neutral")return u.campIndex%2===0?25:26;
+    if(u.type==="boss")return 16;
+    return null;
   }
   spawnBases(){
     const stage=this.session.stage||1,meta=this.session.meta||{};
@@ -88,8 +110,8 @@ export class ArenaScene extends Phaser.Scene{
     this.playerThrone=this.addUnit({side:"L",type:"throne",x:28,y:0,hp:Math.round(C.PROGRESSION.throneHp[stage-1]*hpMult),maxHp:Math.round(C.PROGRESSION.throneHp[stage-1]*hpMult),damage:0,range:0,radius:28,team:"player",label:"Трон"});
     this.playerTower=this.addUnit({side:"L",type:"tower",x:100,y:0,hp:Math.round(C.PROGRESSION.towerHp[stage-1]*hpMult),maxHp:Math.round(C.PROGRESSION.towerHp[stage-1]*hpMult),damage:C.ARENA.towerDamage,range:C.ARENA.towerRange,radius:22,team:"player",attackCd:C.ARENA.towerCd,label:"Башня"});
     this.enemyTower=this.addUnit({side:"R",type:"tower",x:900,y:0,hp:C.PROGRESSION.towerHp[stage-1],maxHp:C.PROGRESSION.towerHp[stage-1],damage:C.ARENA.towerDamage,range:C.ARENA.towerRange,radius:22,team:"enemy",attackCd:C.ARENA.towerCd,label:"Вражеская башня"});
-    this.enemyThrone=this.addUnit({side:"R",type:"throne",x:974,y:0,hp:1,maxHp:1,damage:0,range:0,radius:28,team:"enemy",label:"Вражеский трон",invulnerable:true});
-    this.boss=null;
+    // The enemy throne and boss stay completely hidden until the first tower is destroyed.
+    this.enemyThrone=null;this.boss=null;
   }
   spawnHeroes(){
     const team=this.session.team||["guard","archer","healer"],side="L";
@@ -411,9 +433,10 @@ export class ArenaScene extends Phaser.Scene{
   }
   updateBoss(dt){
     const stage=this.session.stage||1;
-    if(this.wave>=this.waveLimit&&!this.boss&& !alive(this.enemyTower)){
-      const leftovers=this.units.some(u=>alive(u)&&u.side==="R"&&["melee","ranged","fortified"].includes(u.type));
-      if(!leftovers)this.spawnBoss(stage);
+    if(this.wave>=this.waveLimit&&!this.boss&&!alive(this.enemyTower)){
+      const enemyCreeps=this.units.some(u=>alive(u)&&u.side==="R"&&["melee","ranged","fortified"].includes(u.type));
+      const enemyHeroes=this.units.some(u=>alive(u)&&u.side==="R"&&u.type==="hero");
+      if(!enemyCreeps&&!enemyHeroes)this.spawnBoss(stage);
     }
     if(!this.boss||!alive(this.boss))return;
     if(this.boss.stun>0)return;
@@ -469,45 +492,53 @@ export class ArenaScene extends Phaser.Scene{
     this.cursorLock=Math.max(0,this.cursorLock-dt);this.cursorStun=Math.max(0,this.cursorStun-dt);
     if(this.cursorStun>0)return;
     this.cursorClock-=dt;if(this.cursorClock>0)return;
-    const pointer=this.input.activePointer;
+    if(!this.pointerInside&&this.cursorLock<=0){this.cursorClock=.08;return;}
     let target=null;
     if(this.cursorLock>0&&this.cursorTarget)target=this.units.find(u=>u.id===this.cursorTarget&&alive(u));
-    if(!target)target=this.units.filter(u=>alive(u)&&u.side==="R"&&u.type!=="throne"&&["hero","melee","ranged","fortified","tower","boss"].includes(u.type))
-      .filter(u=>this.pointerWorld&&this.pointHit(this.pointerWorld,u,28))
-      .sort((a,b)=>dist(this.pointerWorld,a)-dist(this.pointerWorld,b))[0];
+    if(!target)target=this.units.filter(u=>alive(u)&&u.side==="R"&&["hero","melee","ranged","fortified","tower","boss"].includes(u.type))
+      .filter(u=>this.pointerInside&&this.pointHit(this.pointerScreen,u,18))
+      .sort((a,b)=>Math.hypot(this.pointerScreen.x-this.iso(a.x,a.y).x,this.pointerScreen.y-this.iso(a.x,a.y).y+34)-Math.hypot(this.pointerScreen.x-this.iso(b.x,b.y).x,this.pointerScreen.y-this.iso(b.x,b.y).y+34))[0];
     if(target){
       this.cursorClock=Math.max(.08,C.ARENA.cursorCd/(1+(this.session.meta?.cursorSpeed||0)*.025));
       this.cursorTarget=target.id;
       let dmg=cursorDamage(target,this.session.meta?.cursorDamage||0);
       if(target.type==="boss"){
         const limited=limitCursorDpsDamage(dmg,this.cursorBossHits,this.elapsed,C.ARENA.cursorBossDps,1);
-        dmg=limited.damage;
-        this.cursorBossHits=limited.recentHits;
+        dmg=limited.damage;this.cursorBossHits=limited.recentHits;
         if(dmg>0)this.cursorBossHits.push({t:this.elapsed,damage:dmg});
       }
       if(dmg>0)this.damage({side:"L",type:"cursor",damage:dmg},target,dmg,true);
     }else this.cursorClock=.08;
   }
-  pointHit(p,u,pad=0){const q=this.iso(u.x,u.y);return Math.hypot(p.x-q.x,p.y-(q.y-12))<(u.radius*1.1+pad);}
-  setPointer(p){const q=this.pointerToWorld(p);if(q)this.pointerWorld=q;}
+  pointHit(p,u,pad=0){
+    const q=this.iso(u.x,u.y);
+    const radius=Math.max(22,(u.radius||12)*1.45)+pad;
+    return Math.hypot(p.x-q.x,p.y-(q.y-34))<radius;
+  }
+  setPointer(p){
+    const x=Number(p.x),y=Number(p.y);
+    this.pointerInside=Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x<=this.W&&y<=this.H;
+    this.pointerScreen={x:clamp(Number.isFinite(x)?x:this.W/2,0,this.W),y:clamp(Number.isFinite(y)?y:this.H/2,0,this.H)};
+    this.pointerWorld=this.pointerToWorld(this.pointerScreen);
+  }
   pointerToWorld(pointer){
-    const x=pointer.x,y=pointer.y;
-    // Inverse of the lane projection with y constrained to the arena plane.
-    const sx=(x-this.W/2),sy=y-this.H*.48;
-    const worldX=500+(sx-.38*(sy/.27))/(.91+.38*.13/.27);
-    const worldY=(sy+.13*(worldX-500))/.27;
+    const dx=pointer.x-this.W/2,dy=pointer.y-this.H*.46;
+    const det=.76*.42-.36*.28;
+    const worldX=500+(dx*.42-.36*dy)/det;
+    const worldY=(.76*dy-.28*dx)/det;
     return {x:clamp(worldX,0,1000),y:clamp(worldY,-170,170)};
   }
   pointerDown(p){
     this.setPointer(p);
-    if(this.cursorStun>0)return;
+    if(!this.pointerInside||this.cursorStun>0)return;
     const world=this.pointerWorld;
     const zone=this.zones.find(z=>Math.hypot(world.x-z.x,world.y-z.y)<z.r*1.4);
     if(zone){this.zones=this.zones.filter(z=>z!==zone);this.boss.stun=1.5;this.damage({side:"L",type:"cursor",damage:85},this.boss,85,true);this.addTextAt(zone.x,zone.y,"ПРЕРВАНО!",0x91e59a);playTone(830,.14,"square",.05);return;}
     const spark=this.sparks.find(s=>Math.hypot(world.x-s.x,world.y-s.y)<38);
     if(spark){spark.hp-=80;this.addTextAt(spark.x,spark.y,"-"+80,0xffdf8b);if(spark.hp<=0){this.sparks=this.sparks.filter(x=>x!==spark);this.addTextAt(spark.x,spark.y,"ИСКРА ПОГАСЛА",0x98e7a0);}return;}
-    const target=this.units.filter(u=>alive(u)&&u.side==="R"&&u.type!=="throne"&&["hero","melee","ranged","fortified","tower","boss"].includes(u.type))
-      .filter(u=>this.pointHit(world,u,32)).sort((a,b)=>dist(world,a)-dist(world,b))[0];
+    const target=this.units.filter(u=>alive(u)&&u.side==="R"&&["hero","melee","ranged","fortified","tower","boss"].includes(u.type))
+      .filter(u=>this.pointHit(this.pointerScreen,u,26))
+      .sort((a,b)=>Math.hypot(this.pointerScreen.x-this.iso(a.x,a.y).x,this.pointerScreen.y-this.iso(a.x,a.y).y+34)-Math.hypot(this.pointerScreen.x-this.iso(b.x,b.y).x,this.pointerScreen.y-this.iso(b.x,b.y).y+34))[0];
     if(target){this.cursorTarget=target.id;this.cursorLock=C.ARENA.cursorTargetLock;this.log("Цель курсора: "+target.label);playTone(520,.035,"square",.02);}
   }
   damage(source,target,amount,byCursor=false){
@@ -580,25 +611,37 @@ export class ArenaScene extends Phaser.Scene{
   }
   drawUnits(){
     const sorted=this.units.filter(u=>alive(u)&&u.type!=="camp").sort((a,b)=>this.iso(a.x,a.y).y-this.iso(b.x,b.y).y);
-    for(const u of this.units){if(u.g&&u.type==="camp")u.g.setVisible(false);}
-    for(const u of sorted){if(!u.g)continue;u.g.clear();u.g.setVisible(true);
-      const p=this.iso(u.x,u.y),g=u.g;g.setDepth(p.y);
-      if(u.type==="tower"||u.type==="throne"||u.type==="boss"){this.drawStructure(g,u,p);continue;}
-      if(u.type==="neutral"){this.drawMonster(g,u,p);continue;}
-      const sideColor=u.side==="L"?colors.L:colors.R;
-      const bodyColor=u.color||sideColor;
-      // Small diamond shadow, body and head: pixel-art-like low cost primitives.
-      g.fillStyle(0x050805,.4);g.fillEllipse(p.x+2,p.y+5,u.radius*2.3,u.radius*.8);
-      g.fillStyle(u.side==="L"?0x324d35:0x5e2c2a,1);g.fillPoints([{x:p.x,y:p.y-20},{x:p.x+u.radius,y:p.y-12},{x:p.x,y:p.y-3},{x:p.x-u.radius,y:p.y-12}],true);
-      g.fillStyle(bodyColor,1);g.fillRect(p.x-u.radius*.55,p.y-22,u.radius*1.1,13);
-      g.fillStyle(u.side==="L"?0xd8c9a1:0x9f766b,1);g.fillRect(p.x-u.radius*.36,p.y-31,u.radius*.72,9);
-      g.fillStyle(u.side==="L"?0xe2c66f:0xd77969,1);g.fillRect(p.x-u.radius*.3,p.y-28,3,2);
-      if(u.type==="fortified"){g.lineStyle(2,0xe5bd69,1);g.strokeRect(p.x-u.radius-3,p.y-26,u.radius*2+6,25);}
-      if(u.type==="hero"){g.fillStyle(bodyColor,1);g.fillRect(p.x-u.radius-3,p.y-19,4,13);}
-      if(u.shield>0||u.shieldTimer>0){g.lineStyle(2,0x93bbff,.85);g.strokeCircle(p.x,p.y-15,u.radius+8);}
-      this.drawHp(g,p,u);
+    for(const u of this.units){if(u.sprite&&u.alive===false)u.sprite.setVisible(false);if(u.g&&u.type==="camp")u.g.setVisible(false);}
+    for(const u of sorted){
+      if(!u.g)continue;
+      u.g.clear();u.g.setVisible(true);
+      const p=this.iso(u.x,u.y),g=u.g;
+      g.setDepth(p.y+1);
+      if(u.sprite){
+        const scale=u.type==="boss"?1.8:u.type==="hero"?1.05:u.type==="neutral"?0.78:u.type==="fortified"?0.7:0.58;
+        const w=u.type==="boss"?145:u.type==="hero"?78:u.type==="neutral"?64:u.type==="fortified"?58:48;
+        const h=u.type==="boss"?150:u.type==="hero"?82:u.type==="neutral"?66:u.type==="fortified"?62:50;
+        u.sprite.setVisible(true).setPosition(p.x,p.y-2).setDisplaySize(w,h).setDepth(p.y);
+        u.sprite.setFlipX(u.side==="R");
+        if(u.side==="R"&&u.type!=="neutral")u.sprite.setTint(0xffded8);
+        else u.sprite.clearTint();
+      }
+      if(u.type==="tower"||u.type==="throne"){this.drawStructure(g,u,p);continue;}
+      if(u.type==="boss"){
+        g.fillStyle(0x080a07,.42);g.fillEllipse(p.x,p.y+5,84,20);this.drawHp(g,p,u);continue;
+      }
+      if(u.type==="neutral"||["melee","ranged","fortified"].includes(u.type)){
+        g.fillStyle(0x060a0a,.42);g.fillEllipse(p.x,p.y+4,u.type==="fortified"?48:34,12);
+        if(u.type==="fortified"){g.lineStyle(2,0xe6bf6e,.9);g.strokeCircle(p.x,p.y-21,23);}
+        this.drawHp(g,p,u);continue;
+      }
+      if(u.type==="hero"){
+        g.fillStyle(0x050805,.48);g.fillEllipse(p.x,p.y+5,46,13);
+        g.lineStyle(2,u.side==="L"?0x78bfff:0xff847a,.95);g.strokeEllipse(p.x,p.y+1,36,13);
+        if(u.shield>0||u.shieldTimer>0){g.lineStyle(2,0x93bbff,.85);g.strokeCircle(p.x,p.y-28,28);}
+        this.drawHp(g,p,u);
+      }
     }
-    // Towers and structures are static-size; render separately in sort depth.
     this.drawZonesAndCursor();
   }
   drawMonster(g,u,p){
@@ -617,6 +660,7 @@ export class ArenaScene extends Phaser.Scene{
     }else if(u.type==="throne"){
       g.fillStyle(0x554a36);g.fillRect(p.x-22,p.y-56,44,55);g.fillStyle(0x9e844f);g.fillRect(p.x-28,p.y-64,56,11);g.fillStyle(0x7dc7cf);g.fillRect(p.x-6,p.y-80,12,19);
     }else{
+      if(u.sprite){this.drawHp(g,p,u);return;}
       g.fillStyle(0x432d3b);g.fillPoints([{x:p.x,y:p.y-83},{x:p.x+30,y:p.y-57},{x:p.x+25,y:p.y-9},{x:p.x-25,y:p.y-9},{x:p.x-30,y:p.y-57}],true);
       g.fillStyle(0x9b3b4a);g.fillRect(p.x-20,p.y-58,40,47);g.fillStyle(0xe4b178);g.fillRect(p.x-11,p.y-75,22,17);
       g.fillStyle(0xe35b54);g.fillRect(p.x-8,p.y-70,5,4);g.fillRect(p.x+3,p.y-70,5,4);
@@ -651,12 +695,12 @@ export class ArenaScene extends Phaser.Scene{
       if(e.type==="line"){const a=this.iso(e.x,e.y),b=this.iso(e.x2,e.y2);g.lineStyle(2,e.side==="L"?0xe4e9d8:0xff9b8e,.6);g.lineBetween(a.x,a.y-18,b.x,b.y-18);}
       if(e.type==="impact"){const p=this.iso(e.x,e.y);g.lineStyle(2,e.side==="L"?0xe4c66e:0xe67868,.7);g.strokeCircle(p.x,p.y,25*(1-e.time/.3));}
     }
-    const p=this.iso(this.pointerWorld.x,this.pointerWorld.y);g.lineStyle(2,0xe4c66e,.9);g.strokeCircle(p.x,p.y,10);g.lineBetween(p.x-14,p.y,p.x+14,p.y);g.lineBetween(p.x,p.y-14,p.x,p.y+14);
+    if(this.pointerInside){const p=this.iso(this.pointerWorld.x,this.pointerWorld.y);g.lineStyle(2,0xffd66e,.95);g.strokeCircle(p.x,p.y,10);g.lineBetween(p.x-14,p.y,p.x+14,p.y);g.lineBetween(p.x,p.y-14,p.x,p.y+14);}
     if(this.cursorStun>0){g.lineStyle(3,0xff746b,.9);g.strokeCircle(p.x,p.y,20);}
   }
   publishStats(){
     const playerHeroes=this.units.filter(u=>u.type==="hero"&&u.side==="L");
-    window.__GAME_STATS__={scene:"arena",fps:Math.round(this.game.loop.actualFps||0),stage:this.session.stage||1,wave:this.wave,waveMax:this.waveLimit,gold:window.AscensionApp?.getRunState()?.gold||0,enemies:this.units.filter(u=>alive(u)&&u.side==="R").length,heroes:playerHeroes.length,hp:Math.round(this.playerThrone.hp),cursorStun:this.cursorStun||0,paused:this.paused};
+    window.__GAME_STATS__={scene:"arena",fps:Math.round(this.game.loop.actualFps||0),stage:this.session.stage||1,wave:this.wave,waveMax:this.waveLimit,gold:window.AscensionApp?.getRunState()?.gold||0,enemies:this.units.filter(u=>alive(u)&&u.side==="R").length,heroes:playerHeroes.length,enemyHeroes:this.units.filter(u=>alive(u)&&u.side==="R"&&u.type==="hero").length,hp:Math.round(this.playerThrone.hp),cursorStun:this.cursorStun||0,cursorTarget:this.cursorTarget,bossVisible:!!(this.boss&&alive(this.boss)),paused:this.paused};
   }
   applyItemToHero(hero,item,announce=true){
     hero.items ||= [];if(hero.items.includes(item.key))return;hero.items.push(item.key);
