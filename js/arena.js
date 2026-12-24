@@ -11,7 +11,15 @@ const colors={L:0x83a96e,R:0xb65f55,neutral:0x9b865d,gold:0xe4c66e,blue:0x8eb8d9
 
 export class ArenaScene extends Phaser.Scene{
   constructor(){super({key:"ArenaScene"});this.units=[];this.effects=[];this.zones=[];this.sparks=[];this.wave=0;this.nextWave=0;this.enemyHeroesSpawned=false;this.aiClock=0;this.towerClock=0;this.hudClock=0;this.bossClock=0;this.cursorClock=0;this.cursorBossHits=[];this.cleanupClock=2;this.pointerWorld={x:500,y:0};this.cursorTarget=null;this.cursorLock=0;this.cursorStun=0;this.paused=false;this.speed=1;this.finished=false;}
-  init(data={}){this.session=data.session||window.__ASCENSION_SESSION__||{};}
+  init(data={}){
+    this.session=data.session||window.__ASCENSION_SESSION__||{};
+    this.units=[];this.effects=[];this.zones=[];this.sparks=[];
+    this.wave=0;this.nextWave=0;this.enemyHeroesSpawned=false;
+    this.aiClock=0;this.towerClock=0;this.hudClock=0;this.bossClock=0;this.cursorClock=0;
+    this.cursorBossHits=[];this.cleanupClock=2;this.pointerWorld={x:500,y:0};
+    this.cursorTarget=null;this.cursorLock=0;this.cursorStun=0;
+    this.paused=false;this.speed=1;this.finished=false;this.elapsed=0;this._id=0;this.boss=null;
+  }
   create(){
     this.parent=document.getElementById("game");
     this.W=this.scale.gameSize.width||1280;this.H=this.scale.gameSize.height||720;
@@ -27,7 +35,8 @@ export class ArenaScene extends Phaser.Scene{
     this.input.on("pointermove",p=>this.setPointer(p));
     this.input.on("pointerdown",p=>this.pointerDown(p));
     this.input.mouse.disableContextMenu();
-    this.scale.on("resize",()=>this.resizeCanvas());
+    this.resizeHandler=()=>this.resizeCanvas();this.scale.on("resize",this.resizeHandler);
+    this.events.once("shutdown",()=>this.scale.off("resize",this.resizeHandler));
     this.resizeCanvas();
     this.publishStats();
     if(window.AscensionApp?.onArenaReady) window.AscensionApp.onArenaReady(this);
