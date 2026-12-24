@@ -46,6 +46,21 @@ async function testContext(context,label){
   if(!stats||stats.wave<1)throw new Error(label+" arena did not spawn its first wave");
   if(stats.enemyHeroes!==3)throw new Error(label+" must spawn exactly three enemy heroes from the shared pool: "+JSON.stringify(stats));
   if(stats.bossVisible)throw new Error(label+" boss appeared before the enemy tower was destroyed");
+  const visualState=await page.evaluate(()=>{
+    const scene=window.AscensionApp.arenaScene;
+    const heroes=scene.units.filter(u=>u.type==="hero");
+    return {atlas:scene.textures.exists("unitAtlas"),spriteCount:heroes.filter(u=>!!u.sprite).length,heroCount:heroes.length,boss:!!scene.boss,enemyThrone:!!scene.enemyThrone};
+  });
+  if(!visualState.atlas||visualState.spriteCount<6||visualState.heroCount<6||visualState.boss||visualState.enemyThrone)throw new Error(label+" hero atlas or hidden-boss state invalid: "+JSON.stringify(visualState));
+  const collisionCheck=await page.evaluate(()=>{
+    const scene=window.AscensionApp.arenaScene;
+    const heroes=scene.units.filter(u=>u.type==="hero"&&u.side==="L"&&u.alive!==false);
+    if(heroes.length<2)return {error:"not enough allied heroes"};
+    heroes[0].x=500;heroes[0].y=0;heroes[1].x=500;heroes[1].y=0;
+    scene.resolveHeroCollisions();
+    return {distance:Math.hypot(heroes[0].x-heroes[1].x,heroes[0].y-heroes[1].y)};
+  });
+  if(collisionCheck.error||collisionCheck.distance<35.9)throw new Error(label+" allied heroes overlap: "+JSON.stringify(collisionCheck));
   const cursorCheck=await page.evaluate(()=>{
     const scene=window.AscensionApp.arenaScene;
     const target=scene.units.find(u=>u.side==="R"&&u.type==="melee"&&u.alive!==false&&u.hp>0);
