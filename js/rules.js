@@ -116,3 +116,14 @@ export function canFarmNeutral({hero,neutral,enemyDistance=Infinity,nextWaveIn=I
   if(nextWaveIn<C.AI.jungleBeforeWaveSeconds) return false;
   return distance(hero,neutral)<=C.AI.jungleMaxOffset*2.2;
 }
+
+
+export function limitCursorDpsDamage(requestedDamage,recentHits,now,maxDps=28,windowSeconds=1){
+  const active=(recentHits||[]).filter(hit=>now-hit.t<windowSeconds);
+  const used=active.reduce((sum,hit)=>sum+Math.max(0,hit.damage||0),0);
+  return {damage:Math.min(Math.max(0,requestedDamage),Math.max(0,maxDps-used)),recentHits:active};
+}
+
+export function nearestByDistance(origin,candidates){
+  return (candidates||[]).filter(Boolean).slice().sort((a,b)=>distance(origin,a)-distance(origin,b))[0]||null;
+}
