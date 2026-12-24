@@ -127,3 +127,14 @@ export function limitCursorDpsDamage(requestedDamage,recentHits,now,maxDps=28,wi
 export function nearestByDistance(origin,candidates){
   return (candidates||[]).filter(Boolean).slice().sort((a,b)=>distance(origin,a)-distance(origin,b))[0]||null;
 }
+
+
+export function getGachaPool(heroes,rarity,featuredKey,isFeatured){
+  const matching=(heroes||[]).filter(hero=>hero.rarity===rarity&&hero.rarity!=="free");
+  if(!featuredKey)return matching;
+  if(isFeatured){
+    const featured=matching.find(hero=>hero.key===featuredKey);
+    return featured?[featured]:matching;
+  }
+  return matching.filter(hero=>hero.key!==featuredKey);
+}
