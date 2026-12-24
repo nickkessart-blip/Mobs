@@ -35,7 +35,15 @@ export class ArenaScene extends Phaser.Scene{
     this.waveLimit=C.PROGRESSION.wavesPerStage[(this.session.stage||1)-1]||3;
     this.waveOffset=this.session.waveOffset||0;
     this.nextWave=3;
-    this.pointerInside=false;this.pointerScreen={x:this.W/2,y:this.H/2};
+    this.pointerInside=false;this.pointerScreen={x:this.W/2,y:this.H/2};this.pointerLocked=false;
+    this.pointerLockHandler=()=>{
+      this.pointerLocked=document.pointerLockElement===this.game.canvas;
+      const button=document.getElementById("cursorLockToggle");
+      if(button)button.textContent=this.pointerLocked?"Отпустить мышь":"Захватить мышь";
+      if(!this.pointerLocked){this.pointerInside=false;this.cursorLock=0;this.cursorTarget=null;}
+    };
+    document.addEventListener("pointerlockchange",this.pointerLockHandler);
+    this.events.once("shutdown",()=>document.removeEventListener("pointerlockchange",this.pointerLockHandler));
     this.input.on("pointermove",p=>this.setPointer(p));
     this.input.on("pointerdown",p=>this.pointerDown(p));
     this.input.on("gameout",()=>{const p=this.input.activePointer;if(p?.pointerType!=="touch"){this.pointerInside=false;this.cursorLock=0;this.cursorTarget=null;}});
@@ -510,13 +518,24 @@ export class ArenaScene extends Phaser.Scene{
       if(dmg>0)this.damage({side:"L",type:"cursor",damage:dmg},target,dmg,true);
     }else this.cursorClock=.08;
   }
+  togglePointerLock(){
+    if(!this.input?.mouse)return;
+    if(this.input.mouse.locked)this.input.mouse.releasePointerLock();
+    else this.input.mouse.requestPointerLock();
+  }
   pointHit(p,u,pad=0){
     const q=this.iso(u.x,u.y);
     const radius=Math.max(22,(u.radius||12)*1.45)+pad;
     return Math.hypot(p.x-q.x,p.y-(q.y-34))<radius;
   }
   setPointer(p){
-    const x=Number(p.x),y=Number(p.y);
+    let x=Number(p.x),y=Number(p.y);
+    if(p.locked){
+      const current=this.pointerScreen||{x:this.W/2,y:this.H/2};
+      x=clamp(current.x+Number(p.movementX||0),0,this.W);
+      y=clamp(current.y+Number(p.movementY||0),0,this.H);
+      p.x=x;p.y=y;
+    }
     this.pointerInside=Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x<=this.W&&y<=this.H;
     this.pointerScreen={x:clamp(Number.isFinite(x)?x:this.W/2,0,this.W),y:clamp(Number.isFinite(y)?y:this.H/2,0,this.H)};
     this.pointerWorld=this.pointerToWorld(this.pointerScreen);
