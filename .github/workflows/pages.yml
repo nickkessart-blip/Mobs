@@ -32,6 +32,16 @@ jobs:
         run: npm run check && npm test
       - name: Browser smoke tests
         run: npm run smoke
+      - name: Human-like browser playthrough
+        run: npm run agent
+      - name: Upload agent screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ascension-agent-playthrough
+          path: /tmp/ascension-agent-playthrough/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Prepare static Pages directory
         run: |
           mkdir -p _site

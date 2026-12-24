@@ -1,16 +1,5 @@
-const CACHE="ascension-v0.3.2";
-const CORE=["./","./index.html","./css/style.css","./js/config.js","./js/rules.js","./js/audio.js","./js/arena.js","./js/app.js","./vendor/phaser/phaser.min.js","./manifest.webmanifest","./assets/unit-atlas.svg","./assets/hub-town.svg","./assets/arena-map.svg","./css/rework.css"];
-self.addEventListener("install",event=>{
- event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
-});
-self.addEventListener("activate",event=>{
- event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
-});
-self.addEventListener("fetch",event=>{
- const url=new URL(event.request.url);
- if(event.request.method!=="GET"||url.origin!==self.location.origin)return;
- event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{
-  if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}
-  return response;
- })));
-});
+const CACHE="ascension-v0.4.0";
+const CORE=["./","./index.html","./css/style.css","./css/rework.css","./js/config.js","./js/rules.js","./js/art.js","./js/audio.js","./js/arena.js","./js/app.js","./vendor/phaser/phaser.min.js","./manifest.webmanifest","./assets/unit-atlas.svg","./assets/hub-town.svg","./assets/arena-map.svg","./assets/art-atlas.webp","./assets/hub-village.webp","./assets/creeps/creeps-atlas.webp","./assets/environment/environment-atlas.webp","./assets/structures/structures-atlas.webp","./assets/ui/ui-icons-atlas.webp","./assets/vfx/vfx-atlas.webp","./assets/ui/frames/panel-large.png","./assets/ui/frames/panel-small.png","./assets/ui/frames/item-slot.png","./assets/ui/frames/minimap-frame.png","./assets/audio/music/music-menu.ogg","./assets/audio/music/music-battle.ogg","./assets/audio/music/ambience-forest.ogg","./assets/audio/sfx/sfx-arrow-release.ogg","./assets/audio/sfx/sfx-button-click.ogg","./assets/audio/sfx/sfx-coin-pickup.ogg","./assets/audio/sfx/sfx-footstep-mud.ogg","./assets/audio/sfx/sfx-heal.ogg","./assets/audio/sfx/sfx-hit.ogg","./assets/audio/sfx/sfx-level-up.ogg","./assets/audio/sfx/sfx-portal-open.ogg","./assets/audio/sfx/sfx-spell-cast.ogg","./assets/audio/sfx/sfx-spell-impact.ogg","./assets/audio/sfx/sfx-sword-swing.ogg","./assets/audio/sfx/sfx-tower-destroy.ogg","./assets/audio/sfx/sfx-tower-hit.ogg","./assets/audio/sfx/sfx-unit-death.ogg"];
+self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting())));
+self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener("fetch",event=>{const url=new URL(event.request.url);if(event.request.method!=="GET"||url.origin!==self.location.origin)return;event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}return response;})));});

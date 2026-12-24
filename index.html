@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#10170f">
   <meta name="description" content="ASCENSION — изометрическая pixel-art auto-battler MOBA">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./css/style.css?v=0.3.2">
-  <link rel="stylesheet" href="./css/rework.css?v=0.3.2">
+  <link rel="stylesheet" href="./css/style.css?v=0.4.0">
+  <link rel="stylesheet" href="./css/rework.css?v=0.4.0">
   <title>ASCENSION — Первый престиж</title>
 </head>
 <body>
@@ -56,6 +56,18 @@
         </aside>
       </div>
       <div class="arena-bottom">
+        <div class="battle-player-hud" id="battlePlayerHud" aria-label="Состояние выбранного героя">
+          <span id="battleActivePortrait" class="sprite-portrait small" aria-hidden="true"></span>
+          <div class="battle-active-info">
+            <strong id="battleActiveName">Страж</strong>
+            <div class="battle-active-hp"><span id="battleActiveHpFill" style="width:100%"></span></div>
+            <small id="battleActiveHpText">— / — HP</small>
+          </div>
+          <div id="battleAbilityIcons" class="battle-ability-icons" aria-label="Способности героя"></div>
+          <div id="battleItemIcons" class="battle-item-icons" aria-label="Инвентарь героя">
+            <span class="battle-item-slot"></span><span class="battle-item-slot"></span><span class="battle-item-slot"></span>
+          </div>
+        </div>
         <div class="cursor-help"><span class="cursor-glyph">◎</span><span id="cursorStatus">Курсор готов</span></div>
         <div class="bottom-actions">
           <button id="cursorLockToggle" class="secondary-button">Захватить мышь</button>
@@ -71,11 +83,12 @@
       </section>
       <div id="arenaModal" class="modal-layer" hidden></div>
     </main>
+    <div id="debugOverlay" class="debug-overlay" hidden></div>
   </div>
   <div id="rotateNotice" class="rotate-notice">
     <div class="rotate-symbol">▱ ↻ ▰</div><h2>Поверни устройство</h2><p>ASCENSION удобнее играть горизонтально.</p>
   </div>
   <script src="./vendor/phaser/phaser.min.js?v=3.80.0"></script>
-  <script type="module" src="./js/app.js?v=0.3.2"></script>
+  <script type="module" src="./js/app.js?v=0.4.0"></script>
 </body>
 </html>

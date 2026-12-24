@@ -7,7 +7,7 @@ function startMusic(){
  if(!unlocked||muted||typeof Audio==="undefined")return;
  const next=musicFiles[currentScene]||musicFiles.hub;
  if(currentTrack===next&&musicAudio&&!musicAudio.paused){publishAudioState();return;}
- if(musicAudio){musicAudio.pause();musicAudio.src="";musicAudio=null;}
+ if(musicAudio){musicAudio.pause();musicAudio=null;}
  currentTrack=next;const player=new Audio(next);player.loop=true;player.preload="auto";player.volume=.22;musicAudio=player;
  const result=player.play();if(result&&typeof result.catch==="function")result.catch(()=>{if(musicAudio===player){currentTrack="";publishAudioState();}});
  publishAudioState();

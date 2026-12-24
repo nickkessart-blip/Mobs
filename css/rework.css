@@ -259,3 +259,46 @@ button:disabled{opacity:.42;filter:grayscale(.45)}
 .hero-card .locked-label{color:#d6b77b}
 
 .arena-bottom #openShop{min-height:40px;padding:5px 12px}
+
+
+/* ASCENSION v0.4 — uploaded pixel-art integration */
+.hub-map{background-image:linear-gradient(90deg,#0b142022,transparent 17%,transparent 84%,#0b142044),url("../assets/hub-village.webp");background-position:center;background-size:100% 100%;background-repeat:no-repeat}
+.building-hotspot.castle{left:48%;top:32%}.building-hotspot.barracks{left:23%;top:45%}
+.building-hotspot.forge{left:67%;top:62%}.building-hotspot.portal{left:83%;top:27%}
+.building-hotspot.market{left:14%;top:66%}.building-hotspot.shrine{left:41%;top:58%}
+.building-hotspot.training{left:89%;top:66%}
+.sprite-portrait{background-repeat:no-repeat;image-rendering:pixelated}
+.hero-detail-art{background-image:linear-gradient(145deg,#29364b,#111b2b),url("../assets/ui/frames/panel-large.png");background-size:cover}
+.hub-team-panel,.hub-drawer,.shop-panel,.modal-card{background-image:linear-gradient(145deg,#26344b,#111a2a);border-color:#8795ac}
+.game-icon{display:inline-block;flex:0 0 auto;background-repeat:no-repeat;image-rendering:pixelated;background-color:#101a29;border:1px solid #61718a;border-radius:6px;box-shadow:inset 0 0 0 1px #ffffff12}
+.item-icon{width:38px;height:38px;background-size:800% 400%}.ability-icon{width:34px;height:34px;background-size:600% 300%;border-color:#786b9c}
+.hero-skill{min-width:0}.hero-skill .ability-icon{width:42px;height:42px}
+.shop-item.has-icon{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:6px;padding:8px;background:#111b2b;border-color:#63738b}
+.shop-item-copy{min-width:0}.shop-item-copy strong{font-size:10px}.shop-item-copy p{min-height:0;margin:4px 0;font-size:9px}
+.shop-item .shop-buy{grid-column:1/-1}
+.battle-player-hud{display:flex;align-items:center;gap:7px;min-width:0;flex:0 1 420px;padding:3px 7px;border:1px solid #697b96;border-radius:8px;background:linear-gradient(145deg,#26344a,#111b2b);box-shadow:inset 0 1px #ffffff15}
+.battle-player-hud #battleActivePortrait{width:42px;height:44px;background-repeat:no-repeat;flex:0 0 auto}
+.battle-active-info{width:112px;min-width:82px;display:flex;flex-direction:column;gap:3px}
+.battle-active-info strong{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.battle-active-info small{font-size:7px;color:#c5d0dc}
+.battle-active-hp{height:8px;border:1px solid #7d8c9f;background:#11151f;border-radius:5px;overflow:hidden}
+.battle-active-hp span{display:block;height:100%;background:linear-gradient(90deg,#398b54,#8acb78);transition:width .12s}
+.battle-ability-icons,.battle-item-icons{display:flex;align-items:center;gap:4px}
+.battle-skill{position:relative;display:grid;place-items:center}.battle-skill .ability-icon{width:33px;height:33px}
+.battle-skill small{position:absolute;right:2px;bottom:1px;padding:0 3px;border-radius:3px;background:#101522e8;color:#ffe4a0;font-size:8px;font-weight:900}
+.battle-item-slot{width:32px;height:32px;display:grid;place-items:center;flex:0 0 auto;border:1px solid #64748a;border-radius:5px;background:url("../assets/ui/frames/item-slot.png") center/100% 100%,#101722}
+.battle-item-slot .item-icon{width:27px;height:27px;border:0;background-color:transparent;box-shadow:none}
+.debug-overlay{position:fixed;z-index:90;top:58px;right:10px;padding:8px 10px;border:1px solid #8a9ab2;border-radius:7px;background:#101a2eee;color:#dce7f3;box-shadow:0 6px 18px #0009;font:10px/1.45 ui-monospace,monospace;white-space:pre;pointer-events:none}
+@media(max-width:1000px) and (orientation:landscape){
+ .battle-player-hud{gap:4px;flex:1;padding:2px 4px}.battle-player-hud #battleActivePortrait{width:32px;height:34px}
+ .battle-active-info{width:78px;min-width:68px}.battle-active-info strong{font-size:8px}.battle-active-info small{font-size:6px}
+ .battle-active-hp{height:6px}.battle-skill .ability-icon{width:25px;height:25px}
+ .battle-item-slot{width:24px;height:24px}.battle-item-slot .item-icon{width:21px;height:21px}
+ .arena-bottom{gap:5px}.cursor-help{display:none}.bottom-actions{gap:3px}
+ .bottom-actions button{min-width:0;padding:4px 6px;font-size:8px}
+}
+@media(max-width:680px){
+ .battle-player-hud{flex:1;gap:3px;padding:2px}.battle-active-info{width:62px;min-width:54px}
+ .battle-ability-icons,.battle-item-icons{gap:2px}.battle-skill .ability-icon{width:22px;height:22px}
+ .battle-item-slot{width:21px;height:21px}.battle-item-slot .item-icon{width:18px;height:18px}
+}
