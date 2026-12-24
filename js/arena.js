@@ -47,7 +47,7 @@ export class ArenaScene extends Phaser.Scene{
       if(!this.pointerLocked){this.pointerInside=false;this.cursorLock=0;this.cursorTarget=null;}
     };
     document.addEventListener("pointerlockchange",this.pointerLockHandler);
-    this.events.once("shutdown",()=>document.removeEventListener("pointerlockchange",this.pointerLockHandler));
+    this.events.once("shutdown",()=>{document.removeEventListener("pointerlockchange",this.pointerLockHandler);if(this.input?.mouse?.locked)this.input.mouse.releasePointerLock();});
     this.input.on("pointermove",p=>this.setPointer(p));
     this.input.on("pointerdown",p=>this.pointerDown(p));
     this.input.on("gameout",()=>{const p=this.input.activePointer;if(p?.pointerType!=="touch"){this.pointerInside=false;this.cursorLock=0;this.cursorTarget=null;}});
