@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {CONFIG as C} from "../js/config.js";
-import {chooseTarget,shouldRetreat,getWaveComposition,cursorDamage,rollGacha,stageReward,upgradeCost,targetScore,canFarmNeutral,limitCursorDpsDamage,nearestByDistance} from "../js/rules.js";
+import {chooseTarget,shouldRetreat,getWaveComposition,cursorDamage,rollGacha,stageReward,upgradeCost,targetScore,canFarmNeutral,limitCursorDpsDamage,nearestByDistance,getGachaPool} from "../js/rules.js";
 
 const hero={id:"h1",role:"carry",side:"L",x:100,y:0,hp:100,maxHp:100,damage:20};
 const threatened={id:"e1",type:"hero",side:"R",x:120,y:0,hp:200,maxHp:200,targetId:"h2",alive:true};
@@ -41,6 +41,9 @@ assert.equal(pity.pity,0);
 const guaranteed=rollGacha({pity:79,guaranteedFeatured:true,random:()=>0,featuredKey:"mara"});
 assert.equal(guaranteed.isFeatured,true,"lost 50/50 must guarantee next featured");
 assert.equal(guaranteed.featuredKey,"mara");
+const sampleHeroes=[{key:"featured",rarity:"rare"},{key:"other-a",rarity:"rare"},{key:"other-b",rarity:"rare"},{key:"free",rarity:"free"}];
+assert.deepEqual(getGachaPool(sampleHeroes,"rare","featured",true).map(h=>h.key),["featured"],"winning 50/50 must award the banner hero");
+assert.deepEqual(getGachaPool(sampleHeroes,"rare","featured",false).map(h=>h.key),["other-a","other-b"],"losing 50/50 must exclude the featured hero");
 
 assert.equal(stageReward({completedStages:2,bossesKilled:1,wavesCleared:3}),2*100+50+3*12);
 assert.equal(upgradeCost(40,0),40);
