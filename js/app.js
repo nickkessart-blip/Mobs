@@ -15,8 +15,28 @@ function loadSave(){
   try{
     const raw=localStorage.getItem(SAVE_KEY);
     if(!raw)return freshSave();
-    const parsed=JSON.parse(raw),base=freshSave();
-    return {...base,...parsed,meta:{...base.meta,...(parsed.meta||{})},gacha:{standard:{...base.gacha.standard,...(parsed.gacha?.standard||{})},seasonal:{...base.gacha.seasonal,...(parsed.gacha?.seasonal||{})}}};
+    const parsed=JSON.parse(raw)||{},base=freshSave();
+    const validKeys=new Set(C.HEROES.map(hero=>hero.key));
+    const owned=[...new Set([...base.owned,...(Array.isArray(parsed.owned)?parsed.owned:[])])]
+      .filter(key=>validKeys.has(key));
+    const team=[];
+    const requested=Array.isArray(parsed.team)?parsed.team:base.team;
+    for(const key of requested){
+      if(validKeys.has(key)&&owned.includes(key)&&!team.includes(key)&&team.length<3)team.push(key);
+    }
+    for(const key of [...base.team,...owned]){
+      if(team.length>=3)break;
+      if(owned.includes(key)&&!team.includes(key))team.push(key);
+    }
+    return {
+      ...base,...parsed,owned,team,
+      meta:{...base.meta,...(parsed.meta||{})},
+      heroPerks:{...(base.heroPerks||{}),...(parsed.heroPerks||{})},
+      gacha:{
+        standard:{...base.gacha.standard,...(parsed.gacha?.standard||{})},
+        seasonal:{...base.gacha.seasonal,...(parsed.gacha?.seasonal||{})}
+      }
+    };
   }catch(error){return freshSave();}
 }
 
@@ -28,7 +48,7 @@ class AscensionApp{
     window.AscensionApp=this;
     window.__GAME_READY__=true;
     window.__GAME_STATS__={scene:"hub",fps:0,stage:this.run?.stage||0,wave:0,gold:this.run?.gold||0,enemies:0};
-    if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
+    if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{});
   }
   awardOffline(){
     const elapsed=Math.max(0,Math.min(C.PROGRESSION.offlineCapHours*3600,(Date.now()-(this.save.lastSeen||Date.now()))/1000));
@@ -205,12 +225,35 @@ class AscensionApp{
   renderHeroDetail(heroKey){
     const h=getHero(heroKey)||getHero("guard"),owned=this.save.owned.includes(h.key);
     const level=this.save.heroPerks?.[h.key]||0,cost=(level+1)*60;
+    const baseStats=C.ROLE_STATS[h.role]||C.ROLE_STATS.fighter;
+    const heroStats={hp:h.hp||baseStats.hp,damage:h.damage||baseStats.damage,range:h.range||baseStats.range,speed:h.speed||baseStats.speed};
     const lore={
       guard:"Страж вырос в крепости на северной границе Нави. Когда старые ворота пали, он остался последним между тьмой и людьми — и поклялся больше не отступать.",
       spear:"Копейщица — охотница из пограничных поселений. Она знает слабые места чудовищ и наносит короткие, точные удары, не позволяя врагу приблизиться.",
       archer:"Лучница родилась среди лесных дозорных. Её стрелы находят цель даже сквозь болотный туман, а каждый бой делает её взгляд ещё точнее.",
       healer:"Целительница служила при древнем источнике. Она лечит раны отряда и удерживает союзников на линии, пока остальные наносят решающий удар.",
-      bomber:"Подрывник собирает запретные смеси из пепла, спор и болотного газа. Его ловушки опасны для врага, но требуют аккуратного выбора момента."
+      bomber:"Подрывник собирает запретные смеси из пепла, спор и болотного газа. Его ловушки опасны для врага, но требуют аккуратного выбора момента.",
+      viy:"Вий — каменный страж старого кургана. Он открывает глаза лишь тогда, когда нарушают покой мёртвых, и принимает на себя удары, предназначенные его спутникам.",
+      volkh:"Волх странствует между забытыми капищами. Он оставляет кровавый след на врагах и не прекращает погоню, пока не исполнит древнюю клятву.",
+      sirin:"Сирин поёт над лесными озёрами. Её голос проходит сквозь строй противника, а мелодия помогает союзникам пережить самую тяжёлую схватку.",
+      mara:"Мара приходит в сны тех, кто заблудился в тумане. Она смешивает яд и иллюзии, превращая спокойную поляну в смертельную ловушку.",
+      rusalka:"Русалка охраняет затопленные мосты. Вода слушается её жеста: она смывает раны союзников и укрывает их холодной защитной волной.",
+      leshiy:"Леший — хозяин чащи и хранитель звериных троп. Он поднимает корни из земли и зовёт лесных стражей, когда чужаки подходят к его владениям.",
+      morozko:"Морозко хранит границу вечной зимы. Его печати сковывают движение врагов и гасят их боевой пыл.",
+      zhar:"Жар-птица возрождается из пепла старых святынь. Каждое перо хранит искру, способную обрушиться на врага повторной волной огня.",
+      vedma:"Болотница живёт на границе трёх топей. Её отвары лечат тех, кто заслужил доверие, и отравляют тех, кто пришёл с оружием.",
+      "kościej":"Кощей спрятал свою смерть за семью замками. Он вытягивает силы из противников и превращает чужую жизнь в собственную броню.",
+      bereginya:"Берегиня — хранительница домашнего огня и семейных оберегов. Её круг защищает союзников, а благословение помогает им вернуться в строй.",
+      zmey:"Змей Горыныч родился в огненной расщелине. Три головы спорят о добыче, но в бою дышат в унисон и превращают линию в пылающий коридор.",
+      perun:"Перун несёт гром над древними дорогами. Он наказывает ослабленных врагов молнией и первым вступает в бой, когда требуется решающий удар.",
+      alkonost:"Алконост поёт о рассвете, которого никто не видел. Её голос повторяет лучшие атаки и обращает страх противника в силу отряда.",
+      chernobog:"Чернобог пришёл из пространства между мирами. Он замедляет врагов тенью и поглощает их жизненную силу, чтобы оставаться на поле боя.",
+      domovoi:"Домовой живёт в стенах старой крепости. Он кажется маленьким и безобидным, пока не начинает защищать тех, кого считает своей семьёй.",
+      poludnica:"Полудница появляется на пустых полях в самый жаркий час. Её знак не даёт врагу скрыться, а точные удары находят цель сквозь пыль.",
+      upyr:"Упырь пробудился в кургане после долгой зимы. Он питается силой противника и становится опаснее по мере затягивания боя.",
+      zorya:"Зоря открывает утро над пограничными башнями. Её свет исцеляет союзников и лишает противников возможности ответить вовремя.",
+      nav:"Навь — голос забытых могил. Она приносит с собой холодный прах, отравляющий тех, кто задержался на проклятой земле.",
+      strannik:"Странник не помнит своего первого имени. Он пересекает дороги между мирами и наносит один точный удар там, где враг считает себя в безопасности."
     };
     const qNames={shield:"Каменная защита",pierce:"Пробивающий выпад",volley:"Залп трёх стрел",heal:"Живой источник",bomb:"Гремучая смесь",ward:"Оберег",bleed:"Кровавый след",drain:"Поглощение",frost:"Морозная печать",poison:"Токсичный след",summon:"Зов стража",execute:"Приговор",dash:"Рывок",mark:"Метка цели"};
     const wNames={taunt:"Вызов",dash:"Стремительный шаг",retreat:"Отход",bless:"Благословение",mine:"Скрытая мина",ward:"Оберег",echo:"Эхо удара",silence:"Немота",poison:"Ядовитая зона",drain:"Кража жизни",lifesteal:"Голод крови",mark:"Знак охотника"};
@@ -218,7 +261,7 @@ class AscensionApp{
     const wDesc={taunt:"Провоцирует врагов рядом и защищает союзников.",dash:"Быстро меняет позицию и сокращает дистанцию.",retreat:"Отходит от опасности, сохраняя дальнюю дистанцию.",bless:"Усиливает союзника и ускоряет восстановление.",mine:"Оставляет ловушку на пути врага.",ward:"Создаёт дополнительный защитный барьер.",echo:"Повторяет часть следующей атаки.",silence:"На короткое время мешает врагу применять умения.",poison:"Распространяет яд на ближайших противников.",drain:"Похищает жизненную силу противника.",lifesteal:"Временно усиливает вампиризм от атак.",mark:"Накладывает метку для приоритетной атаки."};
     const sprite=this.heroPortrait(h.key);
     return '<div class="hero-detail"><div class="hero-detail-art">'+sprite+'</div><div class="hero-detail-info">'+
-      '<div class="eyebrow">'+(owned?"ОТКРЫТЫЙ ГЕРОЙ":"ЗАПИСЬ АРХИВА")+' · '+esc(h.rarity.toUpperCase())+'</div><h2>'+esc(h.name)+'</h2><div class="hero-role">'+esc(h.role.toUpperCase())+' · УРОВЕНЬ '+(level+1)+'</div>'+
+      '<div class="eyebrow">'+(owned?"ОТКРЫТЫЙ ГЕРОЙ":"ЗАПИСЬ АРХИВА")+' · '+esc(h.rarity.toUpperCase())+'</div><h2>'+esc(h.name)+'</h2><div class="hero-role">'+esc(h.role.toUpperCase())+' · УРОВЕНЬ '+(level+1)+'</div><p class="hero-short">'+esc(h.short)+'</p><div class="hero-stats"><span>HP <b>'+heroStats.hp+'</b></span><span>Урон <b>'+Math.round(heroStats.damage)+'</b></span><span>Дальность <b>'+heroStats.range+'</b></span><span>Скорость <b>'+heroStats.speed+'</b></span></div>'+
       '<div class="eyebrow">ИСТОРИЯ</div><div class="hero-lore">'+esc(lore[h.key]||"Этот герой пришёл из одного из забытых миров. Его прошлое связано с разломами Нави, а сила раскрывается через сражения и личные знаки.")+'</div>'+
       '<div class="hero-skill-grid"><div class="hero-skill"><span class="skill-key">Q</span><div><b>'+esc(qNames[h.q]||h.tag)+'</b><small>'+esc(qDesc[h.q]||"Боевой навык, который помогает отряду контролировать линию.")+'</small></div></div>'+
       '<div class="hero-skill"><span class="skill-key">W</span><div><b>'+esc(wNames[h.w]||"Тактический приём")+'</b><small>'+esc(wDesc[h.w]||"Тактический приём для выживания или добивания цели.")+'</small></div></div></div>'+
@@ -238,25 +281,29 @@ class AscensionApp{
   renderTeamTab(){
     const owned=this.save.owned.map(key=>getHero(key)).filter(Boolean);
     const slots=this.save.team.map((key,i)=>'<div class="team-slot"><label>СЛОТ '+(i+1)+'</label><select data-slot="'+i+'">'+owned.map(h=>'<option value="'+esc(h.key)+'" '+(h.key===key?"selected":"")+'>'+esc(h.name)+' — '+esc(h.short)+'</option>').join("")+'</select></div>').join("");
-    const cards=owned.map(h=>'<button class="hero-card '+(this.save.team.includes(h.key)?"selected":"")+'" data-hero-detail="'+esc(h.key)+'"><div class="hero-title">'+this.heroPortrait(h.key,true)+esc(h.name)+'</div><p>'+esc(h.short)+'</p><div class="hero-meta"><span>'+esc(h.role)+'</span><span>'+esc(h.rarity)+'</span></div></button>').join("");
+    const cards=C.HEROES.map(h=>{
+      const unlocked=this.save.owned.includes(h.key),selected=this.save.team.includes(h.key);
+      return '<button class="hero-card '+(selected?"selected ":"")+(unlocked?"":"locked")+'" data-hero-detail="'+esc(h.key)+'" aria-label="'+esc(h.name)+(unlocked?"":" — закрыт")+'">'+
+        '<div class="hero-title">'+this.heroPortrait(h.key,true)+esc(h.name)+'</div><p>'+esc(h.short)+'</p>'+
+        '<div class="hero-meta"><span>'+esc(h.role)+'</span><span class="'+(unlocked?"":"locked-label")+'">'+(unlocked?esc(h.rarity.toUpperCase()):"ЗАКРЫТ")+'</span></div></button>';
+    }).join("");
     const synergies=C.SYNERGIES.filter(item=>item.heroes.every(key=>this.save.team.includes(key)));
-    return '<div class="eyebrow">КАЗАРМЫ · КОЛЛЕКЦИЯ</div><h1>Герои и отряд</h1><p class="lead">Выбери три открытых героя. Нажми на карточку, чтобы прочитать историю, изучить навыки и потратить пыль на пробуждение.</p>'+
+    return '<div class="eyebrow">КАЗАРМЫ · КОЛЛЕКЦИЯ</div><h1>Герои и отряд</h1><p class="lead">В первом престиже всегда три героя. Выбери портрет, чтобы изучить историю, навыки и характеристики. Закрытых героев можно получить через Портал.</p>'+
       '<div class="team-slots">'+slots+'</div><div class="card"><h3>Синергии отряда</h3>'+(synergies.length?synergies.map(item=>'<p class="note"><b>'+esc(item.name)+'</b> — '+esc(item.effect)+'</p>').join(""):'<p class="note">Пока нет активной синергии. Попробуй другую комбинацию героев.</p>')+'</div>'+
-      '<div class="eyebrow" style="margin:14px 0 8px">ОТКРЫТЫЕ ГЕРОИ</div><div class="hero-grid">'+cards+'</div>';
+      '<div class="eyebrow" style="margin:14px 0 8px">ПОЛНЫЙ АРХИВ · '+C.HEROES.length+' ГЕРОЕВ</div><div class="hero-grid">'+cards+'</div>';
   }
   toggleTeamHero(heroKey){
     if(!this.save.owned.includes(heroKey))return;
-    const index=this.save.team.indexOf(heroKey);
-    if(index>=0){
-      if(this.save.team.length<=1){this.toast("В отряде должен остаться хотя бы один герой.");return;}
-      this.save.team.splice(index,1);
-    }else{
-      const slot=this.save.team.length<3?this.save.team.length:2;
-      this.save.team[slot]=heroKey;
+    if(this.save.team.includes(heroKey)){
+      this.toast("Этот герой уже входит в отряд.");
+      return;
     }
-    this.save.team=this.save.team.slice(0,3);
+    // The first prestige always has exactly three occupied hero slots.
+    this.save.team=[...this.save.team.slice(0,2),heroKey];
+    this.selectedHeroDetail=heroKey;
     this.persist();this.renderHub();
   }
+
   renderPortalTab(){
     const key=this.save.activeBanner||"standard",banner=C.GACHA.banners[key],g=this.save.gacha[key];
     const featured=getHero(g.customFeatured||banner.featured);
