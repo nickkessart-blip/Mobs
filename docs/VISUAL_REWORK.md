@@ -24,3 +24,9 @@
 
 ## Арт
 Локальный SVG-атлас содержит 26 индивидуальных героев, отдельные образы крипов и босса. Отдельная SVG-карта арены содержит дорожку, лесные края, руины, ограждения и площадки башен. В интерфейсе спрайты используются как портреты и боевые модели, а не как единая картинка с вшитым текстом.
+
+
+## 0.4.2
+- All 42 SVG vector pine silhouettes were removed from the arena background; the lane and terrain geometry remain unchanged.
+- Pixel-art foliage/props/tiles are rendered by Phaser as decorative sprites without physics/collision.
+- CI screenshot from agent run #141 was visually inspected; more reference comparison remains before declaring 90% similarity.

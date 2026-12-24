@@ -130,3 +130,10 @@ npm run smoke
 - ссылка на опубликованную игру и commit/run при релизе.
 
 Не просить пользователя повторять известные требования. Не утверждать, что работа опубликована, пока GitHub Actions deploy не завершился успешно.
+
+
+## 0.4.2 visual follow-up
+- Удалены все оставшиеся 30 векторных ёлок (всего 42) со старого SVG-фона арены; дорога и разметка не менялись.
+- Pixel-tree/props/terrain sprites остаются отдельным слоем декора без коллизий.
+- Версия приложения и Service Worker cache обновлены до 0.4.2.
+- Последняя проверка 0.4.1: verify + deploy success, Playwright agent completed and screenshots archived. 0.4.2 awaits CI.
