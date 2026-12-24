@@ -15,14 +15,16 @@
 - [ ] upgrade cost grows 1.5x and effects remain bounded
 
 ## Browser flow
-1. Fresh profile → tutorial → scripted defeat → hub.
-2. Hub → team, verify exactly 3 slots and no fourth selection.
-3. Portal: pull once, ten-pull, featured 50/50, duplicate dust, hard pity.
-4. Meta: upgrade base, heroes, cursor; reload and confirm persistence.
-5. Start Stage 1 → waves → buy an item for one hero → destroy enemy tower → boss.
-6. Repeat for stages 2, 3 and 4; defeat and victory paths.
-7. Reload during hub and arena; verify safe localStorage restore.
-8. Wait in background; verify offline reward is capped at 8 hours.
+1. Fresh profile → hub fortress → open a building sub-menu.
+2. Barracks → select a hero → open dossier with history, Q/W, stats and awakening.
+3. Confirm three allied heroes and three enemy heroes from the shared pool appear at battle start.
+4. Confirm boss and enemy throne are absent before the first enemy tower falls.
+5. Hover/tap a visible enemy sprite → verify cursor selection and at least one damage tick.
+6. Confirm waves spawn, allied creeps support tower attack, and the tower is the first structure target.
+7. Destroy the first tower, clear remaining enemy heroes/creeps and waves → boss appears and begins its mechanics.
+8. Buy an item for one hero; verify gold decreases and the selected hero receives it.
+9. Exercise the transition contract for stages 1–4 and the prestige completion modal.
+10. Reload in hub and arena; verify safe localStorage restore.
 
 ## Mobile landscape
 - [ ] 852×393 and 915×412 viewports
@@ -32,6 +34,7 @@
 - [ ] shop items are at least 44 CSS px high
 - [ ] no horizontal page scroll or browser context menu
 - [ ] canvas remains visible when safe-area insets are present
+- [ ] in-game cursor marker remains within canvas bounds
 
 ## Acceptance limitations
-Automated logic tests do not prove match balance or hardware FPS. Physical Android testing remains a separate acceptance step.
+Automated logic tests do not prove match balance or hardware FPS. Physical Android testing remains a separate acceptance step. The OS/browser pointer itself is not programmatically trapped; the game only clamps its in-arena marker and ignores movement outside the arena.
