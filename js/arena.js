@@ -405,7 +405,7 @@ export class ArenaScene extends Phaser.Scene{
   bossAttackStep(b,dt){
     if(b.stun>0)return;
     if(b.attackTimer<=0){
-      const target=nearestByDistance(b,this.units.filter(u=>alive(u)&&u.side==="L"&&(u.type==="hero"||u.type==="melee"||u.type==="ranged"||u.type==="fortified")));
+      const target=nearestByDistance(b,this.units.filter(u=>alive(u)&&u.side==="L"&&(u.type==="hero"||u.type==="melee"||u.type==="ranged"||u.type==="fortified")&&dist(b,u)<=b.range+u.radius));
       if(target){b.attackTimer=1.8;this.damage(b,target,b.damage);this.flashLine(b,target);}
     }
   }
