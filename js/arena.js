@@ -651,7 +651,6 @@ export class ArenaScene extends Phaser.Scene{
       const p=this.iso(u.x,u.y),g=u.g;
       g.setDepth(p.y+1);
       if(u.sprite){
-        const scale=u.type==="boss"?1.8:u.type==="hero"?1.05:u.type==="neutral"?0.78:u.type==="fortified"?0.7:0.58;
         const w=u.type==="boss"?145:u.type==="hero"?78:u.type==="neutral"?64:u.type==="fortified"?58:48;
         const h=u.type==="boss"?150:u.type==="hero"?82:u.type==="neutral"?66:u.type==="fortified"?62:50;
         u.sprite.setVisible(true).setPosition(p.x,p.y-2).setDisplaySize(w,h).setDepth(p.y);
@@ -659,6 +658,7 @@ export class ArenaScene extends Phaser.Scene{
         if(u.side==="R"&&u.type!=="neutral")u.sprite.setTint(0xffded8);
         else u.sprite.clearTint();
       }
+      if(u.hitFlash>0){g.fillStyle(u.side==="L"?0x9fd6ff:0xff9a87,.95);g.fillCircle(p.x,p.y-46,5+u.hitFlash*12);}
       if(u.type==="tower"||u.type==="throne"){this.drawStructure(g,u,p);continue;}
       if(u.type==="boss"){
         g.fillStyle(0x080a07,.42);g.fillEllipse(p.x,p.y+5,84,20);this.drawHp(g,p,u);continue;
@@ -668,7 +668,6 @@ export class ArenaScene extends Phaser.Scene{
         if(u.type==="fortified"){g.lineStyle(2,0xe6bf6e,.9);g.strokeCircle(p.x,p.y-21,23);}
         this.drawHp(g,p,u);continue;
       }
-      if(u.hitFlash>0){g.fillStyle(u.side==="L"?0x9fd6ff:0xff9a87,.95);g.fillCircle(p.x,p.y-46,5+u.hitFlash*12);}
       if(u.type==="hero"){
         g.fillStyle(0x050805,.48);g.fillEllipse(p.x,p.y+5,46,13);
         g.lineStyle(2,u.side==="L"?0x78bfff:0xff847a,.95);g.strokeEllipse(p.x,p.y+1,36,13);
