@@ -27,7 +27,7 @@ export function targetScore(hero,target,context={}){
     if(!context.allowNeutral || d>C.AI.jungleMaxOffset*2) return -Infinity;
     if((context.enemyDistance??Infinity)<C.AI.jungleSafeEnemyRange) return -Infinity;
   }
-  if(target.type==="tower" || target.type==="throne" || target.type==="boss"){
+  if(target.type==="tower" || target.type==="throne"){
     const supported=(context.alliedCreeps||[]).some(c=>c.alive!==false && distance(c,target)<=C.AI.structureWaveRange);
     if(!supported && target.type!=="throne") return -Infinity;
   }
@@ -105,7 +105,7 @@ export function upgradeCost(baseCost,level){
 }
 
 export function isStructureSupported(target,alliedCreeps){
-  if(!target || !["tower","throne","boss"].includes(target.type)) return true;
+  if(!target || !["tower","throne"].includes(target.type)) return true;
   return (alliedCreeps||[]).some(c=>c.alive!==false && distance(c,target)<=C.AI.structureWaveRange);
 }
 
