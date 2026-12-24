@@ -229,11 +229,13 @@ button:disabled{opacity:.42;filter:grayscale(.45)}
  .hero-lore{font-size:8px;padding:7px;margin:6px 0}
  .hero-skill{padding:6px}.hero-skill small{font-size:7px}
  .arena-top{height:34px;min-height:34px;padding:0 8px}
- .battle-side{width:146px;min-width:140px;padding:6px;gap:5px}
- .battle-hero{grid-template-columns:32px minmax(0,1fr);padding:4px;gap:4px}
- .battle-hero .sprite-portrait{width:32px;height:34px}
- .battle-hero strong{font-size:8px}.battle-hero small{font-size:7px}
- .side-hint{font-size:7px;min-height:18px}.battle-log{display:none}
+ .battle-side{width:146px;min-width:140px;padding:4px;gap:3px}
+ .battle-heroes{gap:2px}
+ .battle-hero{grid-template-columns:26px minmax(0,1fr);padding:2px;gap:3px}
+ .battle-hero .sprite-portrait{width:26px;height:28px}
+ .battle-hero strong{font-size:7px}.battle-hero small{font-size:6px}.battle-hero .hp-track{height:3px;margin-top:1px}
+ .side-hint{font-size:7px;min-height:14px}.enemy-side-title{margin-top:3px}.battle-log{display:none}
+ .battle-side .primary-button{min-height:44px;padding:4px 5px;font-size:8px}
  .arena-bottom{height:36px;min-height:36px;padding:0 6px}
  .bottom-actions{gap:4px}.bottom-actions button{min-height:30px;padding:3px 7px;font-size:8px}
  #cursorLockToggle{display:none}
