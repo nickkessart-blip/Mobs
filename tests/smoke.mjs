@@ -78,7 +78,7 @@ async function testContext(context,label){
   });
   if(cursorCheck.error||cursorCheck.after>=cursorCheck.before||!cursorCheck.target)throw new Error(label+" cursor did not damage the selected enemy: "+JSON.stringify(cursorCheck));
   if(cursorCheck.pointerInside||cursorCheck.clamped.x!==0||cursorCheck.clamped.y!==0)throw new Error(label+" in-game cursor escaped the arena bounds: "+JSON.stringify(cursorCheck));
-  const canvas=page.locator("#game canvas");
+  const canvas=page.locator("#game canvas:not(#miniMapCanvas)");
   if(await canvas.count()!==1)throw new Error(label+" Phaser canvas missing");
   const box=await canvas.boundingBox();
   if(!box||box.width<300||box.height<180)throw new Error(label+" canvas too small: "+JSON.stringify(box));
