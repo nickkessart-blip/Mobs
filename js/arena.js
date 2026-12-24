@@ -101,7 +101,7 @@ export class ArenaScene extends Phaser.Scene{
     if(u.type==="ranged")return 27;
     if(u.type==="fortified")return 28;
     if(u.type==="neutral")return u.campIndex%2===0?26:27;
-    if(u.type==="boss")return 16;
+    if(u.type==="boss")return 29;
     return null;
   }
   spawnBases(){
