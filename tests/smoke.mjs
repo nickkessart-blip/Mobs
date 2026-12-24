@@ -22,6 +22,7 @@ async function waitServer(){
 }
 async function testContext(context,label){
   const page=await context.newPage();
+  await page.addInitScript(()=>localStorage.setItem("ascension.save.v1",JSON.stringify({owned:["guard","archer","healer"],team:["guard","guard","not-a-real-hero"],meta:{},heroPerks:{}})));
   page.on("pageerror",error=>errors.push(label+" pageerror: "+error.message));
   page.on("console",message=>{if(message.type()==="error")errors.push(label+" console: "+message.text());});
   page.on("request",request=>{try{if(new URL(request.url()).origin!==origin)external.push(request.url());}catch{}});
@@ -34,9 +35,18 @@ async function testContext(context,label){
   }
   await activate(page.locator('[data-building="barracks"]').first());
   if(!(await page.locator(".drawer-head").innerText()).includes("КАЗАРМЫ"))throw new Error(label+" barracks submenu did not open");
+  const teamSlots=await page.locator(".team-slots .team-slot").count();
+  const teamCards=await page.locator(".hub-team-card").count();
+  const rosterCount=await page.locator(".hero-card[data-hero-detail]").count();
+  const teamKeys=await page.locator(".team-slots select").evaluateAll(nodes=>nodes.map(node=>node.value));
+  if(teamSlots!==3||teamCards!==3||new Set(teamKeys).size!==3)throw new Error(label+" legacy save must migrate to exactly three unique heroes");
+  if(rosterCount!==26)throw new Error(label+" barracks archive should expose 26 heroes, got "+rosterCount);
   await activate(page.locator('[data-hero-detail="guard"]').first());
   const dossier=await page.locator(".hero-detail").innerText();
-  if(!dossier.includes("Страж")||!dossier.includes("История")&&!dossier.includes("щит"))throw new Error(label+" hero dossier missing portrait/skills/lore");
+  if(!dossier.includes("Страж")||!dossier.includes("История")||!dossier.includes("HP")||!dossier.includes("Q")||!dossier.includes("W"))throw new Error(label+" hero dossier missing portrait, stats, skills or lore");
+  await activate(page.locator('[data-hero-detail="viy"]'));
+  const lockedDossier=await page.locator(".hero-detail").innerText();
+  if(!lockedDossier.includes("Вий")||!lockedDossier.includes("каменный страж"))throw new Error(label+" locked hero should have its own dossier and lore");
   await activate(page.locator('[data-action="back-to-roster"]'));
   await activate(page.locator('[data-building="keep"]'));
   await activate(page.locator('[data-action="start-tutorial"]').first());
@@ -78,6 +88,15 @@ async function testContext(context,label){
   });
   if(cursorCheck.error||cursorCheck.after>=cursorCheck.before||!cursorCheck.target)throw new Error(label+" cursor did not damage the selected enemy: "+JSON.stringify(cursorCheck));
   if(cursorCheck.pointerInside||cursorCheck.clamped.x!==0||cursorCheck.clamped.y!==0)throw new Error(label+" in-game cursor escaped the arena bounds: "+JSON.stringify(cursorCheck));
+  const bossGate=await page.evaluate(()=>{
+    const scene=window.AscensionApp.arenaScene;
+    scene.wave=scene.waveLimit;
+    if(scene.enemyTower){scene.enemyTower.alive=false;scene.enemyTower.hp=0;scene.enemyTower.g?.setVisible(false);}
+    scene.units.filter(u=>u.side==="R"&&["hero","melee","ranged","fortified"].includes(u.type)).forEach(u=>{u.alive=false;u.hp=0;});
+    scene.updateBoss(.1);
+    return {boss:!!scene.boss&&scene.boss.alive!==false,tower:scene.enemyTower?.alive,remaining:scene.units.filter(u=>u.side==="R"&&u.alive!==false&&u.hp>0).length};
+  });
+  if(!bossGate.boss||bossGate.tower||bossGate.remaining!==0)throw new Error(label+" boss gate did not unlock after tower, waves and enemy cleanup: "+JSON.stringify(bossGate));
   const canvas=page.locator("#game canvas:not(#miniMapCanvas)");
   if(await canvas.count()!==1)throw new Error(label+" Phaser canvas missing");
   const box=await canvas.boundingBox();
