@@ -10,7 +10,7 @@ const stageNames=["Забытый тракт","Болотная гряда","К�
 const colors={L:0x83a96e,R:0xb65f55,neutral:0x9b865d,gold:0xe4c66e,blue:0x8eb8d9};
 
 export class ArenaScene extends Phaser.Scene{
-  constructor(){super({key:"ArenaScene"});this.units=[];this.effects=[];this.zones=[];this.sparks=[];this.wave=0;this.nextWave=0;this.aiClock=0;this.towerClock=0;this.hudClock=0;this.bossClock=0;this.cursorClock=0;this.cursorBossHits=[];this.cleanupClock=2;this.pointerWorld={x:500,y:0};this.cursorTarget=null;this.cursorLock=0;this.cursorStun=0;this.paused=false;this.speed=1;this.finished=false;}
+  constructor(){super({key:"ArenaScene"});this.units=[];this.effects=[];this.zones=[];this.sparks=[];this.wave=0;this.nextWave=0;this.enemyHeroesSpawned=false;this.aiClock=0;this.towerClock=0;this.hudClock=0;this.bossClock=0;this.cursorClock=0;this.cursorBossHits=[];this.cleanupClock=2;this.pointerWorld={x:500,y:0};this.cursorTarget=null;this.cursorLock=0;this.cursorStun=0;this.paused=false;this.speed=1;this.finished=false;}
   init(data={}){this.session=data.session||window.__ASCENSION_SESSION__||{};}
   create(){
     this.parent=document.getElementById("game");
@@ -112,8 +112,10 @@ export class ArenaScene extends Phaser.Scene{
     return {role:def.role,hp:Math.round(fallback.hp*hpFactor),maxHp:Math.round(fallback.hp*hpFactor),damage:fallback.damage*damageFactor,range:fallback.range,speed:fallback.speed,attackCd:fallback.attackCd,color:Phaser.Display.Color.HexStringToColor(def.color).color,healPower:1+(def.role==="support"?(meta.supportRole||0)*.03:0),itemDefense:def.role==="tank"?(meta.tankRole||0)*.03:0};
   }
   spawnEnemyHeroes(){
+    if(this.enemyHeroesSpawned)return;this.enemyHeroesSpawned=true;
     const stage=this.session.stage||1,count=C.PROGRESSION.enemyHeroWaves[stage-1]||2;
-    const keys=C.ENEMY_HEROES.slice((stage-1)*2,(stage-1)*2+count);
+    const start=stage===4?9:(stage-1)*2;
+    const keys=C.ENEMY_HEROES.slice(start,start+count);
     keys.forEach((key,i)=>{
       if(this.units.some(u=>u.type==="hero"&&u.side==="R"&&u.heroKey===key&&u.alive))return;
       const def=this.getDefinition(key),p=this.getStats(def,false);
@@ -375,6 +377,7 @@ export class ArenaScene extends Phaser.Scene{
     if(!target||!alive(target))return;
     const d=dist(u,target),reach=u.range+target.radius+4;
     if(d>reach){this.moveToward(u,target,dt);return;}
+    if(target.type==="tower"||target.type==="throne")u.attackingStructure=true;
     if(u.attackTimer<=0){u.attackTimer=u.attackCd;this.damage(u,target,u.damage);this.flashLine(u,target);}
   }
   moveToward(u,target,dt){
