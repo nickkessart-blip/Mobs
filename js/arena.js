@@ -168,7 +168,7 @@ export class ArenaScene extends Phaser.Scene{
     this.updateTimers(dt);
     this.nextWave-=dt;
     if(this.nextWave<=0&&this.wave<this.waveLimit)this.spawnWave();
-    this.aiClock-=dt;this.towerClock-=dt;this.bossClock-=dt;this.cursorClock-=dt;this.hudClock-=dt;
+    this.aiClock-=dt;this.towerClock-=dt;this.bossClock-=dt;this.hudClock-=dt;
     if(this.aiClock<=0){this.aiClock=C.ARENA.aiThink;this.thinkHeroes();}
     if(this.towerClock<=0){this.towerClock=C.ARENA.towerThink;this.thinkTowers();}
     this.moveAndAttack(dt);
@@ -395,7 +395,7 @@ export class ArenaScene extends Phaser.Scene{
   updateBoss(dt){
     const stage=this.session.stage||1;
     if(this.wave>=this.waveLimit&&!this.boss&& !alive(this.enemyTower)){
-      const leftovers=this.units.some(u=>alive(u)&&u.side==="R"&&["melee","ranged","fortified","hero"].includes(u.type));
+      const leftovers=this.units.some(u=>alive(u)&&u.side==="R"&&["melee","ranged","fortified"].includes(u.type));
       if(!leftovers)this.spawnBoss(stage);
     }
     if(!this.boss||!alive(this.boss))return;
