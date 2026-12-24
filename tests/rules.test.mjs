@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {CONFIG as C} from "../js/config.js";
-import {chooseTarget,shouldRetreat,getWaveComposition,cursorDamage,rollGacha,stageReward,upgradeCost,targetScore,canFarmNeutral} from "../js/rules.js";
+import {chooseTarget,shouldRetreat,getWaveComposition,cursorDamage,rollGacha,stageReward,upgradeCost,targetScore,canFarmNeutral,limitCursorDpsDamage,nearestByDistance} from "../js/rules.js";
 
 const hero={id:"h1",role:"carry",side:"L",x:100,y:0,hp:100,maxHp:100,damage:20};
 const threatened={id:"e1",type:"hero",side:"R",x:120,y:0,hp:200,maxHp:200,targetId:"h2",alive:true};
@@ -27,6 +27,11 @@ const boss={type:"boss",maxHp:10000};
 assert.equal(cursorDamage(boss,0),C.ARENA.cursorBossCap,"boss per-hit cap is fixed");
 assert.equal(cursorDamage(boss,10),C.ARENA.cursorBossCap,"cursor meta cannot increase boss per-hit cap");
 assert.ok(cursorDamage(boss,0)<=C.ARENA.cursorBossCap);
+const dpsWindow=limitCursorDpsDamage(18,[{t:9.4,damage:18}],10,28,1);
+assert.equal(dpsWindow.damage,10,"cursor boss damage must respect rolling DPS cap");
+assert.equal(limitCursorDpsDamage(18,[{t:8.9,damage:18}],10,28,1).damage,18,"expired boss hits must leave the rolling window");
+const nearest=nearestByDistance({x:0,y:0},[{id:"far",x:90,y:0},{id:"near",x:10,y:0}]);
+assert.equal(nearest.id,"near","boss must attack the nearest allied unit, not the farthest");
 const creep={type:"melee",maxHp:100};
 assert.equal(cursorDamage(creep,0),C.ARENA.cursorMinDamage>2.5?C.ARENA.cursorMinDamage:2.5);
 
