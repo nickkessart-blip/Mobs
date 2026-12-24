@@ -41,6 +41,7 @@ export class ArenaScene extends Phaser.Scene{
     this.pointerInside=false;this.pointerScreen={x:this.W/2,y:this.H/2};this.pointerLocked=false;
     this.pointerLockHandler=()=>{
       this.pointerLocked=document.pointerLockElement===this.game.canvas;
+      if(this.pointerLocked){this.pointerInside=true;this.pointerScreen=this.pointerScreen||{x:this.W/2,y:this.H/2};this.pointerWorld=this.pointerToWorld(this.pointerScreen);}
       const button=document.getElementById("cursorLockToggle");
       if(button)button.textContent=this.pointerLocked?"Отпустить мышь":"Захватить мышь";
       if(!this.pointerLocked){this.pointerInside=false;this.cursorLock=0;this.cursorTarget=null;}
@@ -544,7 +545,7 @@ export class ArenaScene extends Phaser.Scene{
   }
   setPointer(p){
     let x=Number(p.x),y=Number(p.y);
-    if(p.locked){
+    if(this.input?.mouse?.locked){
       const current=this.pointerScreen||{x:this.W/2,y:this.H/2};
       x=clamp(current.x+Number(p.movementX||0),0,this.W);
       y=clamp(current.y+Number(p.movementY||0),0,this.H);
