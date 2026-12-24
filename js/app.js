@@ -24,7 +24,7 @@ class AscensionApp{
   constructor(){
     this.save=loadSave();this.run=this.save.run||null;this.activeTab="run";this.arenaGame=null;this.arenaScene=null;
     this.selectedShopHero=this.save.team[0]||"guard";this.tutorialElapsed=0;this.tutorialBossShown=false;this.tutorialActive=false;this.resultHandled=false;this.pullResults=[];
-    this.awardOffline();this.installTouchActivation();this.bindUI();this.renderHub();this.updateTop();
+    this.awardOffline();this.persist();this.installTouchActivation();this.bindUI();this.renderHub();this.updateTop();
     window.AscensionApp=this;
     window.__GAME_READY__=true;
     window.__GAME_STATS__={scene:"hub",fps:0,stage:this.run?.stage||0,wave:0,gold:this.run?.gold||0,enemies:0};
@@ -236,7 +236,7 @@ class AscensionApp{
   startTutorial(){
     this.tutorialElapsed=0;this.tutorialBossShown=false;this.tutorialActive=true;this.resultHandled=false;
     this.run={stage:1,gold:260,completedStages:0,bossesKilled:0,wavesCleared:0,totalWaves:0,essenceEarned:0,heroItems:{}};
-    this.startArena({stage:1,team:["guard"],gold:260,tutorial:true,meta:{}});
+    this.startArena({stage:1,team:this.save.team.slice(0,C.PROGRESSION.teamSize),gold:260,tutorial:true,meta:{}});
   }
   startNewRun(){
     this.tutorialActive=false;
