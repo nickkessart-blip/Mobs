@@ -1,5 +1,5 @@
-const CACHE="ascension-v0.2.1";
-const CORE=["./","./index.html","./css/style.css","./js/config.js","./js/rules.js","./js/audio.js","./js/arena.js","./js/app.js","./vendor/phaser/phaser.min.js","./manifest.webmanifest","./assets/unit-atlas.svg","./assets/hub-town.svg","./css/rework.css"];
+const CACHE="ascension-v0.2.2";
+const CORE=["./","./index.html","./css/style.css","./js/config.js","./js/rules.js","./js/audio.js","./js/arena.js","./js/app.js","./vendor/phaser/phaser.min.js","./manifest.webmanifest","./assets/unit-atlas.svg","./assets/hub-town.svg","./assets/arena-map.svg","./css/rework.css"];
 self.addEventListener("install",event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
 });
