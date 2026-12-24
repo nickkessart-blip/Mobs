@@ -1,6 +1,8 @@
 import {CONFIG as C,getHero} from "./config.js";
 import {rollGacha,stageReward,upgradeCost,getGachaPool} from "./rules.js";
 import {ArenaScene} from "./arena.js";
+import {heroArtFrame,atlasBackgroundPosition,ITEM_ICON_FRAME,ABILITY_VFX_FRAME} from "./art.js";
+import {installAudioUnlock,setAudioScene,playSfx} from "./audio.js";
 
 const SAVE_KEY="ascension.save.v1";
 const $=id=>document.getElementById(id);
@@ -44,10 +46,11 @@ class AscensionApp{
   constructor(){
     this.save=loadSave();this.run=this.save.run||null;this.activeTab="run";this.selectedBuilding="keep";this.selectedHeroDetail=this.save.team[0]||"guard";this.arenaGame=null;this.arenaScene=null;
     this.selectedShopHero=this.save.team[0]||"guard";this.tutorialElapsed=0;this.tutorialBossShown=false;this.tutorialActive=false;this.resultHandled=false;this.pullResults=[];
-    this.awardOffline();this.persist();this.installTouchActivation();this.bindUI();this.renderHub();this.updateTop();
+    this.awardOffline();this.persist();installAudioUnlock();setAudioScene("hub");this.installTouchActivation();this.bindUI();this.renderHub();this.updateTop();
     window.AscensionApp=this;
     window.__GAME_READY__=true;
-    window.__GAME_STATS__={scene:"hub",fps:0,stage:this.run?.stage||0,wave:0,gold:this.run?.gold||0,enemies:0};
+    window.__GAME_STATS__={scene:"hub",fps:0,frameMs:0,activeUnits:0,effects:0,gameObjects:0,stage:this.run?.stage||0,wave:0,gold:this.run?.gold||0,enemies:0};
+    this.bindDiagnostics();
     if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{});
   }
   awardOffline(){
@@ -86,6 +89,7 @@ class AscensionApp{
     },true);
   }
   bindUI(){
+    $("app").addEventListener("click",event=>{if(event.target.closest("button"))playSfx("button-click",.26);});
     document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{this.activeTab=btn.dataset.tab;this.renderHub();}));
     $("hubContent").addEventListener("click",event=>{
       const building=event.target.closest("[data-building]");
@@ -140,6 +144,21 @@ class AscensionApp{
     window.addEventListener("resize",()=>this.checkOrientation());
     this.checkOrientation();
   }
+  bindDiagnostics(){
+    const panel=$("debugOverlay");
+    if(!panel)return;
+    this.debugVisible=new URLSearchParams(location.search).get("debug")==="1";
+    panel.hidden=!this.debugVisible;
+    document.addEventListener("keydown",event=>{
+      if(event.key==="F3"){this.debugVisible=!this.debugVisible;panel.hidden=!this.debugVisible;this.refreshDiagnostics();event.preventDefault();}
+    });
+    this.refreshDiagnostics();
+  }
+  refreshDiagnostics(){
+    const panel=$("debugOverlay");if(!panel||panel.hidden)return;
+    const s=window.__GAME_STATS__||{};
+    panel.textContent="ASCENSION DEBUG  ·  F3\n"+"FPS "+(s.fps??0)+"  |  frame "+(s.frameMs??0)+" ms\n"+"Units "+(s.activeUnits??0)+"  ·  FX "+(s.effects??0)+"  ·  objects "+(s.gameObjects??0);
+  }
   checkOrientation(){}
   updateTop(){
     $("essenceCount").textContent=Math.floor(this.save.essence);
@@ -150,14 +169,24 @@ class AscensionApp{
     $("waveLabel").textContent="Волна 0/"+(C.PROGRESSION.wavesPerStage[(this.run?.stage||1)-1]||3);
   }
   heroSpriteStyle(key){
-    const index=Math.max(0,C.HEROES.findIndex(hero=>hero.key===key));
-    const frame=Math.min(25,index),col=frame%5,row=Math.floor(frame/5);
-    return "background-position:"+(col*25)+"% "+(row*20)+"%;";
+    const frame=heroArtFrame(key);
+    if(frame>=0)return "background-image:url('./assets/art-atlas.webp');background-size:800% 400%;background-position:"+atlasBackgroundPosition(frame,8,4)+";";
+    const legacy=Math.max(0,C.HEROES.findIndex(hero=>hero.key===key));
+    return "background-image:url('./assets/unit-atlas.svg');background-size:500% 600%;background-position:"+atlasBackgroundPosition(legacy,5,6)+";";
   }
   heroPortrait(key,small=false){
     return '<span class="sprite-portrait '+(small?"small":"")+'" style="'+this.heroSpriteStyle(key)+'" aria-hidden="true"></span>';
   }
+  uiIconStyle(frame){return "background-image:url('./assets/ui/ui-icons-atlas.webp');background-size:800% 400%;background-position:"+atlasBackgroundPosition(frame,8,4)+";";}
+  abilityIcon(key,label){
+    const frame=ABILITY_VFX_FRAME[key]??0;
+    return '<span class="game-icon ability-icon" style="background-image:url(\'./assets/vfx/vfx-atlas.webp\');background-size:600% 300%;background-position:'+atlasBackgroundPosition(frame,6,3)+';" title="'+esc(label||key)+'" aria-label="'+esc(label||key)+'"></span>';
+  }
+  itemIcon(key){const frame=ITEM_ICON_FRAME[key]??0;return '<span class="game-icon item-icon" style="'+this.uiIconStyle(frame)+'" aria-hidden="true"></span>';}
   renderHub(){
+    setAudioScene("hub");
+    if(window.__GAME_STATS__)window.__GAME_STATS__.scene="hub";
+    this.refreshDiagnostics();
     $("hubView").classList.add("active");$("arenaView").classList.remove("active");
     const host=$("hubContent");
     const team=this.save.team.slice(0,3).map((key,i)=>{
@@ -262,8 +291,8 @@ class AscensionApp{
     return '<div class="hero-detail"><div class="hero-detail-art">'+sprite+'</div><div class="hero-detail-info">'+
       '<div class="eyebrow">'+(owned?"ОТКРЫТЫЙ ГЕРОЙ":"ЗАПИСЬ АРХИВА")+' · '+esc(h.rarity.toUpperCase())+'</div><h2>'+esc(h.name)+'</h2><div class="hero-role">'+esc(h.role.toUpperCase())+' · УРОВЕНЬ '+(level+1)+'</div><p class="hero-short">'+esc(h.short)+'</p><div class="hero-stats"><span>HP <b>'+heroStats.hp+'</b></span><span>Урон <b>'+Math.round(heroStats.damage)+'</b></span><span>Дальность <b>'+heroStats.range+'</b></span><span>Скорость <b>'+heroStats.speed+'</b></span></div>'+
       '<div class="eyebrow">ИСТОРИЯ</div><div class="hero-lore">'+esc(lore[h.key]||"Этот герой пришёл из одного из забытых миров. Его прошлое связано с разломами Нави, а сила раскрывается через сражения и личные знаки.")+'</div>'+
-      '<div class="hero-skill-grid"><div class="hero-skill"><span class="skill-key">Q</span><div><b>'+esc(qNames[h.q]||h.tag)+'</b><small>'+esc(qDesc[h.q]||"Боевой навык, который помогает отряду контролировать линию.")+'</small></div></div>'+
-      '<div class="hero-skill"><span class="skill-key">W</span><div><b>'+esc(wNames[h.w]||"Тактический приём")+'</b><small>'+esc(wDesc[h.w]||"Тактический приём для выживания или добивания цели.")+'</small></div></div></div>'+
+      '<div class="hero-skill-grid"><div class="hero-skill">'+this.abilityIcon(h.q,"Q · "+(qNames[h.q]||h.tag))+'<span class="skill-key">Q</span><div><b>'+esc(qNames[h.q]||h.tag)+'</b><small>'+esc(qDesc[h.q]||"Боевой навык, который помогает отряду контролировать линию.")+'</small></div></div>'+
+      '<div class="hero-skill">'+this.abilityIcon(h.w,"W · "+(wNames[h.w]||"Тактический приём"))+'<span class="skill-key">W</span><div><b>'+esc(wNames[h.w]||"Тактический приём")+'</b><small>'+esc(wDesc[h.w]||"Тактический приём для выживания или добивания цели.")+'</small></div></div></div>'+
       '<div class="hero-detail-actions"><span class="note">Пробуждение: '+level+'/3 · '+cost+' пыли</span>'+
       '<button class="primary-button" data-action="buy-hero-perk" data-hero="'+h.key+'" '+(!owned||level>=3||this.save.dust<cost?"disabled":"")+'>'+(!owned?"Нужно открыть героя":level>=3?"Максимальный уровень":"Пробудить · "+cost+" ◆")+'</button>'+
       '<button class="secondary-button" data-action="toggle-team-hero" data-hero="'+h.key+'" '+(!owned?"disabled":"")+'>'+(this.save.team.includes(h.key)?"В составе отряда":"Добавить в отряд")+'</button>'+
@@ -397,6 +426,7 @@ class AscensionApp{
   }
   resumeRun(){if(!this.run){this.startNewRun();return;}this.startArena({stage:this.run.stage||1});}
   startArena(options={}){
+    setAudioScene("battle");
     $("hubView").classList.remove("active");$("arenaView").classList.add("active");$("shopPanel").hidden=true;$("arenaModal").hidden=true;
     const stage=options.stage||this.run?.stage||1;
     const session={
@@ -425,7 +455,7 @@ class AscensionApp{
   }
   onArenaReady(scene){
     this.arenaScene=scene;this.selectedShopHero=(scene.session.team||this.save.team)[0]||"guard";
-    this.refreshBattleUI(scene);
+    this.refreshBattleUI(scene);this.refreshDiagnostics();
     $("goldCount").textContent=scene.session.gold||this.run?.gold||0;
     $("stageTitle").textContent="Этап "+scene.session.stage+" · "+["Забытый тракт","Болотная гряда","Каменный круг","Чертоги Нави"][scene.session.stage-1];
     $("waveLabel").textContent="Волна 0/"+scene.waveLimit;
@@ -441,6 +471,7 @@ class AscensionApp{
       this.run.gold=(this.run.gold||0)+earned;
       if(this.arenaScene)this.arenaScene.session.gold=this.run.gold;
       $("goldCount").textContent=this.run.gold;
+      playSfx("coin-pickup",.22);
       if(!this.tutorialActive)this.persist();
     }
   }
@@ -468,7 +499,23 @@ class AscensionApp{
     $("mapObjective").querySelector("strong").textContent=$("objectiveLabel").textContent;
     $("mapObjective").querySelector("span").textContent=bossAlive?"Босс открыт. Курсор атакует при наведении.":towerAlive?"Сначала вражеские герои и волны крипов.": "После зачистки появится босс.";
     $("battlePhase").textContent=phase;
-    this.updateMiniMap(scene);
+    this.updateMiniMap(scene);this.updateBattlePlayerHud(scene);this.refreshDiagnostics();
+  }
+  updateBattlePlayerHud(scene=this.arenaScene){
+    if(!scene)return;
+    const heroes=scene.units.filter(u=>u.type==="hero"&&u.side==="L");
+    const hero=heroes.find(u=>u.heroKey===this.selectedShopHero&&u.alive!==false)||heroes[0];
+    if(!hero)return;
+    $("battleActivePortrait").setAttribute("style",this.heroSpriteStyle(hero.heroKey));
+    $("battleActiveName").textContent=hero.label;
+    $("battleActiveHpText").textContent=Math.max(0,Math.ceil(hero.hp))+" / "+hero.maxHp+" HP";
+    $("battleActiveHpFill").style.width=Math.max(0,Math.min(100,hero.hp/hero.maxHp*100))+"%";
+    const def=getHero(hero.heroKey);
+    $("battleAbilityIcons").innerHTML=def
+      ? '<span class="battle-skill" title="Q · '+esc(def.q)+'">'+this.abilityIcon(def.q,"Q")+'<small>Q</small></span><span class="battle-skill" title="W · '+esc(def.w)+'">'+this.abilityIcon(def.w,"W")+'<small>W</small></span>'
+      : "";
+    const items=(hero.items||[]).slice(0,3);
+    $("battleItemIcons").innerHTML=[0,1,2].map(i=>{const key=items[i];return '<span class="battle-item-slot '+(key?"filled":"")+'">'+(key?this.itemIcon(key):"")+'</span>';}).join("");
   }
   updateMiniMap(scene=this.arenaScene){
     const canvas=$("miniMapCanvas");if(!canvas||!scene)return;
@@ -505,7 +552,7 @@ class AscensionApp{
     if(this.run){this.run.completedStages++;this.run.bossesKilled++;this.run.wavesCleared+=result.waves||0;this.run.totalWaves=(this.run.totalWaves||0)+(result.waves||0);}
     this.save.essence+=C.ECONOMY.stageEssence+C.ECONOMY.bossEssence;
     this.run.essenceEarned=(this.run.essenceEarned||0)+C.ECONOMY.stageEssence+C.ECONOMY.bossEssence;
-    this.persist();this.updateTop();
+    this.persist();this.updateTop();playSfx("level-up",.48);
     if(this.arenaScene)this.arenaScene.setPaused(true);
     if(stage>=C.PROGRESSION.stages){
       this.save.prestiges++;const earned=this.run.essenceEarned;
@@ -564,7 +611,7 @@ class AscensionApp{
     const hero=this.arenaScene?.units.find(u=>u.type==="hero"&&u.side==="L"&&u.heroKey===this.selectedShopHero);
     $("shopItems").innerHTML=C.ITEMS.map(item=>{
       const owned=hero?.items?.includes(item.key),full=(hero?.items?.length||0)>=3;
-      return '<div class="shop-item"><strong>'+esc(item.name)+'</strong><p>'+esc(item.desc)+'</p><button class="secondary-button" data-item="'+item.key+'" '+(!this.run||this.run.gold<item.cost||owned||full?"disabled":"")+'> '+(owned?"Уже куплен":full?"Инвентарь заполнен":item.cost+" золота")+'</button></div>';
+      return '<div class="shop-item has-icon">'+this.itemIcon(item.key)+'<div class="shop-item-copy"><strong>'+esc(item.name)+'</strong><p>'+esc(item.desc)+'</p></div><button class="secondary-button shop-buy" data-item="'+item.key+'" '+(!this.run||this.run.gold<item.cost||owned||full?"disabled":"")+'>'+ (owned?"Уже куплен":full?"Инвентарь заполнен":item.cost+" золота")+'</button></div>';
     }).join("");
   }
   buyItem(itemKey){
@@ -574,6 +621,7 @@ class AscensionApp{
     if(hero.items?.includes(item.key)){this.toast("Этот предмет уже куплен.");return;}
     if((hero.items?.length||0)>=3){this.toast("У героя заполнен инвентарь.");return;}
     this.run.gold-=item.cost;this.run.heroItems ||= {};this.run.heroItems[this.selectedShopHero] ||= [];this.run.heroItems[this.selectedShopHero].push(item.key);this.arenaScene.applyItemToHero(hero,item);
+    playSfx("coin-pickup",.4);
     if(!this.tutorialActive)this.persist();this.updateTop();this.renderShop();this.refreshBattleUI();
     this.toast(item.name+" куплен для "+hero.label+".");
   }

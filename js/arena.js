@@ -1,6 +1,7 @@
 import {CONFIG as C} from "./config.js";
 import {chooseTarget,shouldRetreat,getWaveComposition,cursorDamage,canFarmNeutral,limitCursorDpsDamage,nearestByDistance} from "./rules.js";
-import {playTone} from "./audio.js";
+import {playTone,playSfx} from "./audio.js";
+import {heroArtFrame} from "./art.js";
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -22,6 +23,10 @@ export class ArenaScene extends Phaser.Scene{
   }
   preload(){
     this.load.spritesheet("unitAtlas","./assets/unit-atlas.svg",{frameWidth:80,frameHeight:80});
+    this.load.spritesheet("heroArtAtlas","./assets/art-atlas.webp",{frameWidth:48,frameHeight:48});
+    this.load.spritesheet("creepAtlas","./assets/creeps/creeps-atlas.webp",{frameWidth:96,frameHeight:128});
+    this.load.spritesheet("environmentAtlas","./assets/environment/environment-atlas.webp",{frameWidth:128,frameHeight:128});
+    this.load.spritesheet("structureAtlas","./assets/structures/structures-atlas.webp",{frameWidth:160,frameHeight:160});
     this.load.image("arenaMap","./assets/arena-map.svg");
   }
   create(){
@@ -32,6 +37,7 @@ export class ArenaScene extends Phaser.Scene{
     this.terrain=this.add.image(this.W/2,this.H/2,"arenaMap").setDisplaySize(1280*terrainScale,720*terrainScale);
     this.world.add(this.terrain);
     this.bg=this.add.graphics();this.world.add(this.bg);this.drawMap();
+    this.decorationLayer=this.add.container(0,0);this.world.add(this.decorationLayer);this.drawEnvironment();
     this.unitLayer=this.add.container(0,0);this.fxLayer=this.add.container(0,0);
     this.overlay=this.add.graphics().setDepth(210);
     this.camera=this.cameras.main;this.camera.setBackgroundColor("#0d160f");
@@ -86,26 +92,39 @@ export class ArenaScene extends Phaser.Scene{
   }
   addUnit(data){
     const u={id:"u"+(this._id=(this._id||0)+1),alive:true,attackTimer:0,thinkTimer:0,abilityQ:2,abilityW:4,regen:0,shield:0,shieldTimer:0,retreat:false,targetId:null,bless:0,stun:0,respawn:0,items:[], ...data};
-    this.units.push(u);
-    u.g=this.add.graphics();this.unitLayer.add(u.g);
-    const frame=this.spriteFrame(u);
-    if(frame!==null&&this.textures.exists("unitAtlas")){
-      u.sprite=this.add.image(0,0,"unitAtlas",frame).setOrigin(.5,.92);
-      this.unitLayer.add(u.sprite);
-    }
+    this.units.push(u);u.g=this.add.graphics();this.unitLayer.add(u.g);
+    const art=this.unitArt(u);
+    if(art&&this.textures.exists(art.texture)){u.sprite=this.add.image(0,0,art.texture,art.frame).setOrigin(.5,.92);this.unitLayer.add(u.sprite);}
     return u;
   }
-  spriteFrame(u){
+  unitArt(u){
     if(u.type==="hero"){
-      const index=C.HEROES.findIndex(hero=>hero.key===u.heroKey);
-      return Math.max(0,Math.min(25,index<0?0:index));
+      const frame=heroArtFrame(u.heroKey);
+      if(frame>=0)return {texture:"heroArtAtlas",frame};
+      const legacy=Math.max(0,C.HEROES.findIndex(hero=>hero.key===u.heroKey));
+      return {texture:"unitAtlas",frame:Math.min(25,legacy)};
     }
-    if(u.type==="melee")return 26;
-    if(u.type==="ranged")return 27;
-    if(u.type==="fortified")return 28;
-    if(u.type==="neutral")return u.campIndex%2===0?26:27;
-    if(u.type==="boss")return 29;
+    if(u.type==="melee")return {texture:"creepAtlas",frame:1};
+    if(u.type==="ranged")return {texture:"creepAtlas",frame:5};
+    if(u.type==="fortified")return {texture:"creepAtlas",frame:14};
+    if(u.type==="neutral")return {texture:"creepAtlas",frame:u.campIndex%2===0?22:25};
+    if(u.type==="boss")return {texture:"creepAtlas",frame:24};
+    if(u.type==="tower")return {texture:"structureAtlas",frame:u.side==="L"?0:1};
+    if(u.type==="throne")return {texture:"structureAtlas",frame:2};
     return null;
+  }
+  drawEnvironment(){
+    if(!this.textures.exists("environmentAtlas"))return;
+    const add=(frame,x,y,width,height)=>{
+      const p=this.iso(x,y),sprite=this.add.image(p.x,p.y,"environmentAtlas",frame).setOrigin(.5,.92).setDisplaySize(width,height).setDepth(p.y);
+      this.decorationLayer.add(sprite);
+    };
+    const trees=[
+      [0,55,-142,100,122],[1,190,-146,82,102],[2,320,-148,86,108],[0,485,-148,100,122],[1,650,-146,82,102],[0,820,-143,100,122],[2,955,-140,86,108],
+      [0,100,144,100,122],[1,245,148,82,102],[0,395,145,100,122],[2,560,146,86,108],[0,720,148,100,122],[1,875,144,82,102]
+    ];
+    trees.forEach(([frame,x,y,w,h])=>add(frame,x,y,w,h));
+    [[14,340,-112,96,72],[14,660,112,96,72],[4,178,-91,66,54],[4,545,91,66,54],[9,270,116,72,70],[10,780,114,58,78],[11,500,-112,48,82],[12,820,-103,82,90],[8,920,88,96,72],[6,395,-103,92,54]].forEach(([frame,x,y,w,h])=>add(frame,x,y,w,h));
   }
   spawnBases(){
     const stage=this.session.stage||1,meta=this.session.meta||{};
@@ -202,6 +221,7 @@ export class ArenaScene extends Phaser.Scene{
     return u;
   }
   update(time,delta){
+    this.lastFrameMs=Number.isFinite(delta)?delta:0;
     if(this.finished)return;
     if(this.paused)return;
     const dt=Math.min(C.ARENA.fixedMaxDt,delta/1000)*this.speed;
@@ -475,7 +495,7 @@ export class ArenaScene extends Phaser.Scene{
       const center=targets.length?targets.reduce((s,u)=>s+u.x,0)/targets.length:500;
       const zone={type:"cast",x:clamp(center,0,980),y:targets.length?targets.reduce((s,u)=>s+u.y,0)/targets.length:0,r:C.ARENA.castRadius,t:C.ARENA.castDuration,dur:C.ARENA.castDuration,side:"R"};
       this.zones.push(zone);this.log("Босс заряжает удар — нажми на красную область!");
-      playTone(155,.3,"sawtooth",.045);
+      playTone(155,.3,"sawtooth",.045);playSfx("spell-cast",.5);
     }
     if(this.boss.sparkTimer<=0&&!this.sparks.length){
       this.boss.sparkTimer=C.ARENA.sparkInterval;
@@ -514,7 +534,7 @@ export class ArenaScene extends Phaser.Scene{
   }
   resolveCast(zone){
     this.units.filter(u=>alive(u)&&u.side==="L"&&(u.type==="hero"||["melee","ranged","fortified"].includes(u.type))&&dist(u,zone)<zone.r).forEach(u=>this.damage(this.boss,u,C.ARENA.castDamage));
-    this.addTextAt(zone.x,zone.y,"УДАР!",0xff776c);playTone(95,.25,"sawtooth",.05);
+    this.addTextAt(zone.x,zone.y,"УДАР!",0xff776c);playTone(95,.25,"sawtooth",.05);playSfx("spell-impact",.52);
   }
   updateCursor(dt){
     this.cursorLock=Math.max(0,this.cursorLock-dt);this.cursorStun=Math.max(0,this.cursorStun-dt);
@@ -578,7 +598,7 @@ export class ArenaScene extends Phaser.Scene{
     const target=this.units.filter(u=>alive(u)&&u.side==="R"&&["hero","melee","ranged","fortified","tower","boss"].includes(u.type))
       .filter(u=>this.pointHit(this.pointerScreen,u,26))
       .sort((a,b)=>Math.hypot(this.pointerScreen.x-this.iso(a.x,a.y).x,this.pointerScreen.y-this.iso(a.x,a.y).y+34)-Math.hypot(this.pointerScreen.x-this.iso(b.x,b.y).x,this.pointerScreen.y-this.iso(b.x,b.y).y+34))[0];
-    if(target){this.cursorTarget=target.id;this.cursorLock=C.ARENA.cursorTargetLock;this.log("Цель курсора: "+target.label);playTone(520,.035,"square",.02);}
+    if(target){this.cursorTarget=target.id;this.cursorLock=C.ARENA.cursorTargetLock;this.log("Цель курсора: "+target.label);playTone(520,.035,"square",.02);playSfx("arrow-release",.32);}
   }
   damage(source,target,amount,byCursor=false){
     if(!alive(target)||target.invulnerable)return;
@@ -619,7 +639,7 @@ export class ArenaScene extends Phaser.Scene{
         this.log("Лесной лагерь очищен: +"+gold+" золота.");
       }return;
     }
-    if(u.type==="tower"&&u.side==="R"){this.log("Вражеская башня разрушена!");this.addTextAt(u.x,u.y,"БАШНЯ ПАЛА",0xffd77e);}
+    if(u.type==="tower"&&u.side==="R"){this.log("Вражеская башня разрушена!");this.addTextAt(u.x,u.y,"БАШНЯ ПАЛА",0xffd77e);playSfx("tower-destroy",.55);}
     if(u.type==="boss"){const gold=Math.floor(C.ECONOMY.bossGoldMin+Math.random()*(C.ECONOMY.bossGoldMax-C.ECONOMY.bossGoldMin+1));window.AscensionApp?.onArenaEvent("gold",gold);this.finished=true;window.AscensionApp?.onArenaWin({stage:this.session.stage,waves:this.wave,boss:true});}
     if(u.type==="throne"&&u.side==="L"){this.finished=true;window.AscensionApp?.onArenaLose({stage:this.session.stage,waves:this.wave,boss:false});}
     playTone(u.type==="tower"?110:180,.18,"sawtooth",.035);
@@ -658,8 +678,8 @@ export class ArenaScene extends Phaser.Scene{
       const p=this.iso(u.x,u.y),g=u.g;
       g.setDepth(p.y+1);
       if(u.sprite){
-        const w=u.type==="boss"?145:u.type==="hero"?78:u.type==="neutral"?64:u.type==="fortified"?58:48;
-        const h=u.type==="boss"?150:u.type==="hero"?82:u.type==="neutral"?66:u.type==="fortified"?62:50;
+        const w=u.type==="boss"?150:u.type==="tower"?100:u.type==="throne"?112:u.type==="hero"?82:u.type==="neutral"?70:u.type==="fortified"?68:58;
+        const h=u.type==="boss"?150:u.type==="tower"?116:u.type==="throne"?118:u.type==="hero"?86:u.type==="neutral"?72:u.type==="fortified"?72:66;
         u.sprite.setVisible(true).setPosition(p.x,p.y-2).setDisplaySize(w,h).setDepth(p.y);
         u.sprite.setFlipX(u.side==="R");
         if(u.side==="R"&&u.type!=="neutral")u.sprite.setTint(0xffded8);
@@ -694,10 +714,12 @@ export class ArenaScene extends Phaser.Scene{
     const left=u.side==="L",col=left?0x668d70:0x9b514b;
     g.fillStyle(0x080a07,.5);g.fillEllipse(p.x,p.y+8,u.radius*2.6,13);
     if(u.type==="tower"){
+      if(u.sprite){this.drawHp(g,p,u);return;}
       g.fillStyle(left?0x435f4b:0x6f3a38);g.fillPoints([{x:p.x,y:p.y-73},{x:p.x+23,y:p.y-57},{x:p.x+18,y:p.y-5},{x:p.x-18,y:p.y-5},{x:p.x-23,y:p.y-57}],true);
       g.fillStyle(col);g.fillRect(p.x-16,p.y-54,32,49);g.fillStyle(0x263328);g.fillRect(p.x-5,p.y-35,10,29);
       g.fillStyle(0xc0ad75);g.fillRect(p.x-19,p.y-62,38,8);
     }else if(u.type==="throne"){
+      if(u.sprite){this.drawHp(g,p,u);return;}
       g.fillStyle(0x554a36);g.fillRect(p.x-22,p.y-56,44,55);g.fillStyle(0x9e844f);g.fillRect(p.x-28,p.y-64,56,11);g.fillStyle(0x7dc7cf);g.fillRect(p.x-6,p.y-80,12,19);
     }else{
       if(u.sprite){this.drawHp(g,p,u);return;}
@@ -736,11 +758,11 @@ export class ArenaScene extends Phaser.Scene{
       if(e.type==="impact"){const p=this.iso(e.x,e.y);g.lineStyle(2,e.side==="L"?0xe4c66e:0xe67868,.7);g.strokeCircle(p.x,p.y,25*(1-e.time/.3));}
     }
     if(this.pointerInside){const p=this.iso(this.pointerWorld.x,this.pointerWorld.y);g.lineStyle(2,0xffd66e,.95);g.strokeCircle(p.x,p.y,10);g.lineBetween(p.x-14,p.y,p.x+14,p.y);g.lineBetween(p.x,p.y-14,p.x,p.y+14);}
-    if(this.cursorStun>0){g.lineStyle(3,0xff746b,.9);g.strokeCircle(p.x,p.y,20);}
+    if(this.cursorStun>0){const cursor=this.iso(this.pointerWorld.x,this.pointerWorld.y);g.lineStyle(3,0xff746b,.9);g.strokeCircle(cursor.x,cursor.y,20);}
   }
   publishStats(){
     const playerHeroes=this.units.filter(u=>u.type==="hero"&&u.side==="L");
-    window.__GAME_STATS__={scene:"arena",fps:Math.round(this.game.loop.actualFps||0),stage:this.session.stage||1,wave:this.wave,waveMax:this.waveLimit,gold:window.AscensionApp?.getRunState()?.gold||0,enemies:this.units.filter(u=>alive(u)&&u.side==="R").length,heroes:playerHeroes.length,enemyHeroes:this.units.filter(u=>alive(u)&&u.side==="R"&&u.type==="hero").length,playerKills:this.playerKills||0,enemyKills:this.enemyKills||0,hp:Math.round(this.playerThrone.hp),cursorStun:this.cursorStun||0,cursorTarget:this.cursorTarget,bossVisible:!!(this.boss&&alive(this.boss)),paused:this.paused};
+    window.__GAME_STATS__={scene:"arena",fps:Math.round(this.game.loop.actualFps||0),frameMs:Math.round((this.lastFrameMs||0)*10)/10,activeUnits:this.units.filter(alive).length,effects:this.effects.length+this.sparks.length+this.zones.length,gameObjects:(this.children?.list?.length||0)+(this.world?.list?.length||0),stage:this.session.stage||1,wave:this.wave,waveMax:this.waveLimit,gold:window.AscensionApp?.getRunState()?.gold||0,enemies:this.units.filter(u=>alive(u)&&u.side==="R").length,heroes:playerHeroes.length,enemyHeroes:this.units.filter(u=>alive(u)&&u.side==="R"&&u.type==="hero").length,playerKills:this.playerKills||0,enemyKills:this.enemyKills||0,hp:Math.round(this.playerThrone.hp),cursorStun:this.cursorStun||0,cursorTarget:this.cursorTarget,bossVisible:!!(this.boss&&alive(this.boss)),paused:this.paused};
   }
   applyItemToHero(hero,item,announce=true){
     hero.items ||= [];if(hero.items.includes(item.key))return;hero.items.push(item.key);
