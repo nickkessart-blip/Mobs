@@ -36,7 +36,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html manifest.webmanifest sw.js .nojekyll _site/
-          cp -R css js vendor _site/
+          cp -R css js vendor assets _site/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
