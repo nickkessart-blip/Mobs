@@ -28,7 +28,7 @@ export class ArenaScene extends Phaser.Scene{
     this.load.image("environmentAtlasSource","./assets/environment/environment-atlas.webp");
     this.load.image("structureAtlasSource","./assets/structures/structures-atlas.webp");
     this.load.image("propsAtlasSource","./assets/props/props-atlas.webp");
-    this.load.spritesheet("terrainAtlas","./assets/tiles/terrain-atlas.webp",{frameWidth:128,frameHeight:96});
+    this.load.image("terrainAtlasSource","./assets/tiles/terrain-atlas.webp");
     this.load.image("arenaMap","./assets/arena-map.svg");
   }
   create(){
@@ -38,6 +38,7 @@ export class ArenaScene extends Phaser.Scene{
     this.prepareSpriteAtlas("environmentAtlasSource","environmentAtlas",128,128,4,4);
     this.prepareSpriteAtlas("structureAtlasSource","structureAtlas",160,160,6,3);
     this.prepareSpriteAtlas("propsAtlasSource","propsAtlas",128,128,6,5);
+    this.prepareSpriteAtlas("terrainAtlasSource","terrainAtlas",128,96,4,4);
     this.world=this.add.container(0,0);
     const terrainScale=Math.max(this.W/1280,this.H/720);
     this.terrain=this.add.image(this.W/2,this.H/2,"arenaMap").setDisplaySize(1280*terrainScale,720*terrainScale);
@@ -222,7 +223,7 @@ export class ArenaScene extends Phaser.Scene{
         .setOrigin(.5,.92).setDisplaySize(width,height).setDepth(p.y+depthOffset);
       this.decorationLayer.add(sprite);
     };
-    // Soil and broken-stone patches frame the lane but stay outside its movement space.
+    // Broken ground tiles are transparent isometric diamonds after the atlas matte is removed.
     const tiles=[
       [0,64,-190],[1,280,-190],[0,500,-190],[1,720,-190],[0,940,-186],
       [1,140,188],[0,370,188],[1,610,188],[0,850,184]
@@ -233,23 +234,29 @@ export class ArenaScene extends Phaser.Scene{
         .setOrigin(.5,.5).setDisplaySize(128,96).setDepth(p.y-12);
       this.decorationLayer.add(tile);
     });
-    const trees=[
-      [0,45,-145,112,132],[1,170,-150,88,108],[2,305,-151,96,116],
-      [0,470,-151,112,132],[1,630,-150,88,108],[0,795,-147,112,132],[2,950,-145,96,116],
-      [0,82,150,112,132],[1,225,154,88,108],[0,390,151,112,132],
-      [2,555,154,96,116],[0,715,154,112,132],[1,870,150,88,108]
+    // Pixel pines replace the old vector triangles from arena-map.svg.
+    const treeRows=[
+      [0,40,-480,100,122],[1,180,-480,82,102],[0,320,-480,100,122],
+      [2,460,-480,86,108],[0,600,-480,100,122],[1,740,-480,82,102],
+      [0,880,-480,100,122],[2,1020,-480,86,108],[0,1160,-480,100,122],
+      [1,0,480,82,102],[0,145,480,100,122],[2,290,480,86,108],
+      [0,435,480,100,122],[1,580,480,82,102],[0,725,480,100,122],
+      [2,870,480,86,108],[0,1015,480,100,122]
     ];
-    trees.forEach(([frame,x,y,w,h])=>add("environmentAtlas",frame,x,y,w,h));
+    treeRows.forEach(([frame,x,y,w,h])=>add("environmentAtlas",frame,x,y,w,h));
+    // Jungle props remain decorative and do not enter collision or unit systems.
     [
-      [14,340,-112,96,72],[14,660,112,96,72],[4,178,-91,66,54],[4,545,91,66,54],
-      [9,270,116,72,70],[10,780,114,58,78],[11,500,-112,48,82],[12,820,-103,82,90],
-      [8,920,88,96,72],[6,395,-103,92,54]
+      [14,330,-235,96,72],[14,690,235,96,72],
+      [4,185,-260,66,54],[4,560,260,66,54],
+      [9,305,245,72,70],[10,795,-245,58,78],
+      [11,515,-240,48,82],[12,840,245,82,90],
+      [8,950,-240,96,72],[6,410,240,92,54]
     ].forEach(([frame,x,y,w,h])=>add("environmentAtlas",frame,x,y,w,h));
     [
-      [2,145,-174,94,116],[3,365,-175,82,110],[2,620,-174,94,116],
-      [5,875,-170,86,106],[6,65,174,78,62],[8,280,174,82,68],
-      [9,490,174,74,62],[17,740,174,88,58],[11,950,172,78,68],
-      [18,210,-176,70,44],[20,785,176,68,46]
+      [2,150,-300,94,116],[3,365,-300,82,110],[2,625,-300,94,116],
+      [5,885,-295,86,106],[6,65,295,78,62],[8,280,295,82,68],
+      [9,490,295,74,62],[17,740,295,88,58],[11,950,292,78,68],
+      [18,210,-295,70,44],[20,785,295,68,46]
     ].forEach(([frame,x,y,w,h])=>add("propsAtlas",frame,x,y,w,h));
   }
   spawnBases(){
