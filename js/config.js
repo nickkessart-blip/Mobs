@@ -106,8 +106,8 @@ export const CONFIG = {
     softPityStep:0.02, dust:{common:10,rare:25,epic:60,legendary:120},
     rarityWeights:{legendary:0.02,epic:0.18,rare:0.80},
     banners:{
-      standard:{name:"Стандартный портал",featured:"viy",type:"standard"},
-      seasonal:{name:"Зов Нави",featured:"mara",type:"seasonal"}
+      standard:{name:"Стандартный портал",featured:"viy",featuredByRarity:{rare:"viy",epic:"leshiy",legendary:"perun"},type:"standard"},
+      seasonal:{name:"Зов Нави",featured:"mara",featuredByRarity:{rare:"mara",epic:"morozko",legendary:"chernobog"},type:"seasonal"}
     }
   },
   META: [
