@@ -49,12 +49,12 @@ html,body{background:#0d1420}
 .building-hotspot:before{font-size:23px;line-height:1.05;filter:drop-shadow(0 2px 2px #000)}
 .building-hotspot:hover,.building-hotspot.active{border-color:#ffdc77;transform:translate(-50%,-50%) scale(1.06);box-shadow:0 0 0 2px #eebc5360,0 6px 16px #0009}
 .building-hotspot.castle{left:49%;top:33%}.building-hotspot.castle:before{content:"♜"}
-.building-hotspot.barracks{left:26%;top:49%}.building-hotspot.barracks:before{content:"⚔"}
-.building-hotspot.forge{left:69%;top:67%}.building-hotspot.forge:before{content:"⚒"}
+.building-hotspot.barracks{left:21%;top:53%}.building-hotspot.barracks:before{content:"⚔"}
+.building-hotspot.forge{left:71%;top:59%}.building-hotspot.forge:before{content:"⚒"}
 .building-hotspot.portal{left:82%;top:35%}.building-hotspot.portal:before{content:"✧"}
-.building-hotspot.market{left:22%;top:75%}.building-hotspot.market:before{content:"▣"}
+.building-hotspot.market{left:13%;top:79%}.building-hotspot.market:before{content:"▣"}
 .building-hotspot.shrine{left:55%;top:79%}.building-hotspot.shrine:before{content:"✦"}
-.building-hotspot.training{left:74%;top:83%}.building-hotspot.training:before{content:"♙"}
+.building-hotspot.training{left:86%;top:72%}.building-hotspot.training:before{content:"♙"}
 .hub-start{
   position:absolute;z-index:5;right:16px;bottom:14px;min-width:190px;min-height:54px;
   border:2px solid #ffe6a2;border-radius:10px;background:linear-gradient(180deg,#ffd974,#d98c2e);
