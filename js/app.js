@@ -382,7 +382,7 @@ class AscensionApp{
     $("goldCount").textContent=scene.session.gold||this.run?.gold||0;
     $("stageTitle").textContent="Этап "+scene.session.stage+" · "+["Забытый тракт","Болотная гряда","Каменный круг","Чертоги Нави"][scene.session.stage-1];
     $("waveLabel").textContent="Волна 0/"+scene.waveLimit;
-    $("objectiveLabel").textContent="Сначала башня · затем босс";
+    $("objectiveLabel").textContent="Фаза 1 · герои и крипы";
     $("cursorStatus").textContent=scene.session.tutorial?"Обучение: каснись врага":"Коснись врага или наведи курсор";
     $("battleHint").textContent=scene.session.tutorial?"Шаг 1/4: наблюдай — герой сам ищет цель и сражается.":"Герои управляются автоматически. Нажатия нужны только для курсора и магазина.";
     $("pauseToggle").textContent="Пауза";$("speedToggle").textContent="Скорость ×1";
@@ -406,11 +406,37 @@ class AscensionApp{
   refreshBattleUI(scene=this.arenaScene){
     if(!scene)return;
     const hs=scene.units.filter(u=>u.type==="hero"&&u.side==="L");
-    $("battleHeroes").innerHTML=hs.map(h=>'<div class="battle-hero"><strong>'+esc(h.label)+'</strong><small>'+(h.alive?"HP "+Math.max(0,Math.ceil(h.hp))+" / "+h.maxHp:"Погиб · возрождение")+'</small><div class="hp-track"><span style="width:'+Math.max(0,Math.min(100,h.hp/h.maxHp*100))+'%"></span></div></div>').join("");
+    const enemies=scene.units.filter(u=>u.type==="hero"&&u.side==="R");
+    $("battleHeroes").innerHTML=hs.map(h=>'<div class="battle-hero">'+this.heroPortrait(h.heroKey,true)+'<strong>'+esc(h.label)+'</strong><small>'+(h.alive?"HP "+Math.max(0,Math.ceil(h.hp))+" / "+h.maxHp:"Погиб · возрождение")+'</small><div class="hp-track"><span style="width:'+Math.max(0,Math.min(100,h.hp/h.maxHp*100))+'%"></span></div></div>').join("");
+    $("enemyHeroes").innerHTML=enemies.map(h=>'<div class="battle-hero enemy">'+this.heroPortrait(h.heroKey,true)+'<strong>'+esc(h.label)+'</strong><small>'+(h.alive?"HP "+Math.max(0,Math.ceil(h.hp))+" / "+h.maxHp:"Погиб")+'</small><div class="hp-track"><span style="width:'+Math.max(0,Math.min(100,h.hp/h.maxHp*100))+'%"></span></div></div>').join("")||'<p class="note">Вражеские герои повержены.</p>';
     $("waveLabel").textContent="Волна "+scene.wave+"/"+scene.waveLimit;
     $("goldCount").textContent=this.run?.gold??scene.session.gold??0;
-    $("cursorStatus").textContent=scene.cursorStun>0?"Курсор оглушён: "+scene.cursorStun.toFixed(1)+"с":scene.cursorTarget?"Цель зафиксирована":"Курсор готов";
-    $("objectiveLabel").textContent=scene.boss&&scene.boss.alive?"Победите босса":"Уничтожьте вражескую башню";
+    $("cursorStatus").textContent=scene.cursorStun>0?"Курсор оглушён: "+scene.cursorStun.toFixed(1)+"с":scene.cursorTarget?"Цель выбрана · автоатака":"Наведи на врага · автоатака";
+    const bossAlive=scene.boss&&scene.boss.alive;
+    const towerAlive=scene.enemyTower&&scene.enemyTower.alive;
+    const phase=bossAlive?"ФАЗА 3 · БОСС":towerAlive?"ФАЗА 1–2 · ГЕРОИ И ВОЛНЫ":"ФАЗА 3 · БОСС ПОСЛЕ ЗАЧИСТКИ";
+    $("objectiveLabel").textContent=bossAlive?"Босс появился · уничтожьте его":towerAlive?"Победите вражеских героев и разрушьте башню":"Башня пала · добейте оставшихся противников";
+    $("mapObjective").querySelector("strong").textContent=$("objectiveLabel").textContent;
+    $("mapObjective").querySelector("span").textContent=bossAlive?"Босс открыт. Курсор атакует при наведении.":towerAlive?"Сначала вражеские герои и волны крипов.": "После зачистки появится босс.";
+    $("battlePhase").textContent=phase;
+    this.updateMiniMap(scene);
+  }
+  updateMiniMap(scene=this.arenaScene){
+    const canvas=$("miniMapCanvas");if(!canvas||!scene)return;
+    const ctx=canvas.getContext("2d");if(!ctx)return;
+    const w=canvas.width,h=canvas.height;
+    ctx.clearRect(0,0,w,h);ctx.fillStyle="#182a2b";ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#66533d";ctx.fillRect(8,h/2-9,w-16,18);
+    ctx.strokeStyle="#8b8060";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(8,h/2);ctx.lineTo(w-8,h/2);ctx.stroke();
+    ctx.fillStyle="#6a9dc8";ctx.fillRect(5,h/2-14,6,28);
+    ctx.fillStyle="#b9675b";ctx.fillRect(w-11,h/2-14,6,28);
+    for(const unit of scene.units){
+      if(!unit.alive||unit.type==="camp"||unit.type==="throne")continue;
+      const x=8+(unit.x/1000)*(w-16),y=h/2+(unit.y/170)*(h*.39);
+      ctx.fillStyle=unit.side==="L"?"#83c8ff":unit.side==="R"?"#fa8d80":"#e6c576";
+      const r=unit.type==="hero"?3.6:unit.type==="tower"||unit.type==="boss"?4.5:2;
+      ctx.fillRect(Math.round(x-r),Math.round(y-r),r*2,r*2);
+    }
   }
   tutorialTick(dt){
     if(!this.tutorialActive||this.resultHandled)return;
