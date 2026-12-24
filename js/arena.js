@@ -24,14 +24,20 @@ export class ArenaScene extends Phaser.Scene{
   preload(){
     this.load.spritesheet("unitAtlas","./assets/unit-atlas.svg",{frameWidth:80,frameHeight:80});
     this.load.spritesheet("heroArtAtlas","./assets/art-atlas.webp",{frameWidth:48,frameHeight:48});
-    this.load.spritesheet("creepAtlas","./assets/creeps/creeps-atlas.webp",{frameWidth:96,frameHeight:128});
-    this.load.spritesheet("environmentAtlas","./assets/environment/environment-atlas.webp",{frameWidth:128,frameHeight:128});
-    this.load.spritesheet("structureAtlas","./assets/structures/structures-atlas.webp",{frameWidth:160,frameHeight:160});
+    this.load.image("creepAtlasSource","./assets/creeps/creeps-atlas.webp");
+    this.load.image("environmentAtlasSource","./assets/environment/environment-atlas.webp");
+    this.load.image("structureAtlasSource","./assets/structures/structures-atlas.webp");
+    this.load.image("propsAtlasSource","./assets/props/props-atlas.webp");
+    this.load.spritesheet("terrainAtlas","./assets/tiles/terrain-atlas.webp",{frameWidth:128,frameHeight:96});
     this.load.image("arenaMap","./assets/arena-map.svg");
   }
   create(){
     this.parent=document.getElementById("game");
     this.W=this.scale.gameSize.width||1280;this.H=this.scale.gameSize.height||720;
+    this.prepareSpriteAtlas("creepAtlasSource","creepAtlas",96,128,8,4);
+    this.prepareSpriteAtlas("environmentAtlasSource","environmentAtlas",128,128,4,4);
+    this.prepareSpriteAtlas("structureAtlasSource","structureAtlas",160,160,6,3);
+    this.prepareSpriteAtlas("propsAtlasSource","propsAtlas",128,128,6,5);
     this.world=this.add.container(0,0);
     const terrainScale=Math.max(this.W/1280,this.H/720);
     this.terrain=this.add.image(this.W/2,this.H/2,"arenaMap").setDisplaySize(1280*terrainScale,720*terrainScale);
@@ -113,18 +119,133 @@ export class ArenaScene extends Phaser.Scene{
     if(u.type==="throne")return {texture:"structureAtlas",frame:2};
     return null;
   }
+  prepareSpriteAtlas(sourceKey,textureKey,frameWidth,frameHeight,columns,rows){
+    const sourceTexture=this.textures.get(sourceKey);
+    const source=sourceTexture?.getSourceImage?.()||sourceTexture?.source?.[0]?.image;
+    if(!source)return false;
+    try{
+      const width=source.width,height=source.height;
+      if(width<frameWidth*columns||height<frameHeight*rows)throw new Error("Sprite sheet dimensions do not match frame grid: "+textureKey);
+      const canvas=document.createElement("canvas");
+      canvas.width=width;canvas.height=height;
+      const context=canvas.getContext("2d",{willReadFrequently:true});
+      if(!context)throw new Error("2D canvas is unavailable");
+      context.drawImage(source,0,0);
+      const image=context.getImageData(0,0,width,height),data=image.data;
+      const framePixels=frameWidth*frameHeight,borderSize=Math.max(4,Math.min(8,Math.floor(Math.min(frameWidth,frameHeight)/12)));
+      const median=values=>{
+        if(!values.length)return 0;
+        values.sort((a,b)=>a-b);
+        return values[(values.length/2)|0];
+      };
+      for(let frame=0;frame<columns*rows;frame++){
+        const frameX=(frame%columns)*frameWidth,frameY=Math.floor(frame/columns)*frameHeight;
+        const sampleR=[],sampleG=[],sampleB=[];
+        for(let y=0;y<frameHeight;y++){
+          for(let x=0;x<frameWidth;x++){
+            if(x>=borderSize&&x<frameWidth-borderSize&&y>=borderSize&&y<frameHeight-borderSize)continue;
+            const p=((frameY+y)*width+frameX+x)*4;
+            if(data[p+3]>35&&(data[p]+data[p+1]+data[p+2])/3<68){
+              sampleR.push(data[p]);sampleG.push(data[p+1]);sampleB.push(data[p+2]);
+            }
+          }
+        }
+        if(sampleR.length<8)continue;
+        const bgR=median(sampleR),bgG=median(sampleG),bgB=median(sampleB);
+        const background=new Uint8Array(framePixels),visited=new Uint8Array(framePixels),queue=new Int32Array(framePixels);
+        for(let y=0;y<frameHeight;y++){
+          for(let x=0;x<frameWidth;x++){
+            const local=y*frameWidth+x,p=((frameY+y)*width+frameX+x)*4;
+            const delta=Math.max(Math.abs(data[p]-bgR),Math.abs(data[p+1]-bgG),Math.abs(data[p+2]-bgB));
+            if(data[p+3]>5&&delta<=10&&(data[p]+data[p+1]+data[p+2])/3<66)background[local]=1;
+          }
+        }
+        let tail=0;
+        const seed=index=>{
+          if(index>=0&&index<framePixels&&background[index]&&!visited[index]){
+            visited[index]=1;queue[tail++]=index;
+          }
+        };
+        for(let y=0;y<frameHeight;y++){
+          for(let x=0;x<frameWidth;x++){
+            if(x<borderSize||x>=frameWidth-borderSize||y<borderSize||y>=frameHeight-borderSize)seed(y*frameWidth+x);
+          }
+        }
+        for(let q=0;q<tail;q++){
+          const index=queue[q],x=index%frameWidth,y=(index/frameWidth)|0;
+          if(x>0)seed(index-1);
+          if(x<frameWidth-1)seed(index+1);
+          if(y>0)seed(index-frameWidth);
+          if(y<frameHeight-1)seed(index+frameWidth);
+        }
+        for(let q=0;q<tail;q++){
+          const index=queue[q],x=index%frameWidth,y=(index/frameWidth)|0;
+          data[((frameY+y)*width+frameX+x)*4+3]=0;
+          // Remove the near-black edge fringe while preserving colored sprite outlines.
+          if(x>0&&x<frameWidth-1&&y>0&&y<frameHeight-1){
+            const neighbours=[index-1,index+1,index-frameWidth,index+frameWidth];
+            for(const near of neighbours){
+              const np=((frameY+Math.floor(near/frameWidth))*width+frameX+(near%frameWidth))*4;
+              if(data[np+3]>0){
+                const nd=Math.max(Math.abs(data[np]-bgR),Math.abs(data[np+1]-bgG),Math.abs(data[np+2]-bgB));
+                if(nd<=17&&(data[np]+data[np+1]+data[np+2])/3<78)data[np+3]=Math.min(data[np+3],96);
+              }
+            }
+          }
+        }
+      }
+      context.putImageData(image,0,0);
+      const texture=this.textures.addSpriteSheet(textureKey,canvas,{frameWidth,frameHeight});
+      if(!texture)throw new Error("Phaser could not register cleaned atlas: "+textureKey);
+      this.textures.remove(sourceKey);
+      return true;
+    }catch(error){
+      console.warn("ASCENSION: sprite matte cleanup skipped for "+textureKey,error);
+      try{
+        const fallback=this.textures.addSpriteSheet(textureKey,source,{frameWidth,frameHeight});
+        return !!fallback;
+      }catch(fallbackError){
+        console.error("ASCENSION: sprite atlas fallback failed for "+textureKey,fallbackError);
+        return false;
+      }
+    }
+  }
   drawEnvironment(){
-    if(!this.textures.exists("environmentAtlas"))return;
-    const add=(frame,x,y,width,height)=>{
-      const p=this.iso(x,y),sprite=this.add.image(p.x,p.y,"environmentAtlas",frame).setOrigin(.5,.92).setDisplaySize(width,height).setDepth(p.y);
+    const add=(texture,frame,x,y,width,height,depthOffset=0)=>{
+      if(!this.textures.exists(texture))return;
+      const p=this.iso(x,y),sprite=this.add.image(p.x,p.y,texture,frame)
+        .setOrigin(.5,.92).setDisplaySize(width,height).setDepth(p.y+depthOffset);
       this.decorationLayer.add(sprite);
     };
-    const trees=[
-      [0,55,-142,100,122],[1,190,-146,82,102],[2,320,-148,86,108],[0,485,-148,100,122],[1,650,-146,82,102],[0,820,-143,100,122],[2,955,-140,86,108],
-      [0,100,144,100,122],[1,245,148,82,102],[0,395,145,100,122],[2,560,146,86,108],[0,720,148,100,122],[1,875,144,82,102]
+    // Soil and broken-stone patches frame the lane but stay outside its movement space.
+    const tiles=[
+      [0,64,-190],[1,280,-190],[0,500,-190],[1,720,-190],[0,940,-186],
+      [1,140,188],[0,370,188],[1,610,188],[0,850,184]
     ];
-    trees.forEach(([frame,x,y,w,h])=>add(frame,x,y,w,h));
-    [[14,340,-112,96,72],[14,660,112,96,72],[4,178,-91,66,54],[4,545,91,66,54],[9,270,116,72,70],[10,780,114,58,78],[11,500,-112,48,82],[12,820,-103,82,90],[8,920,88,96,72],[6,395,-103,92,54]].forEach(([frame,x,y,w,h])=>add(frame,x,y,w,h));
+    tiles.forEach(([frame,x,y])=>{
+      if(!this.textures.exists("terrainAtlas"))return;
+      const p=this.iso(x,y),tile=this.add.image(p.x,p.y,"terrainAtlas",frame)
+        .setOrigin(.5,.5).setDisplaySize(128,96).setDepth(p.y-12);
+      this.decorationLayer.add(tile);
+    });
+    const trees=[
+      [0,45,-145,112,132],[1,170,-150,88,108],[2,305,-151,96,116],
+      [0,470,-151,112,132],[1,630,-150,88,108],[0,795,-147,112,132],[2,950,-145,96,116],
+      [0,82,150,112,132],[1,225,154,88,108],[0,390,151,112,132],
+      [2,555,154,96,116],[0,715,154,112,132],[1,870,150,88,108]
+    ];
+    trees.forEach(([frame,x,y,w,h])=>add("environmentAtlas",frame,x,y,w,h));
+    [
+      [14,340,-112,96,72],[14,660,112,96,72],[4,178,-91,66,54],[4,545,91,66,54],
+      [9,270,116,72,70],[10,780,114,58,78],[11,500,-112,48,82],[12,820,-103,82,90],
+      [8,920,88,96,72],[6,395,-103,92,54]
+    ].forEach(([frame,x,y,w,h])=>add("environmentAtlas",frame,x,y,w,h));
+    [
+      [2,145,-174,94,116],[3,365,-175,82,110],[2,620,-174,94,116],
+      [5,875,-170,86,106],[6,65,174,78,62],[8,280,174,82,68],
+      [9,490,174,74,62],[17,740,174,88,58],[11,950,172,78,68],
+      [18,210,-176,70,44],[20,785,176,68,46]
+    ].forEach(([frame,x,y,w,h])=>add("propsAtlas",frame,x,y,w,h));
   }
   spawnBases(){
     const stage=this.session.stage||1,meta=this.session.meta||{};

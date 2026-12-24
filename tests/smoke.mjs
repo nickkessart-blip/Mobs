@@ -61,9 +61,9 @@ async function testContext(context,label){
   const visualState=await page.evaluate(()=>{
     const scene=window.AscensionApp.arenaScene;
     const heroes=scene.units.filter(u=>u.type==="hero");
-    return {heroAtlas:scene.textures.exists("heroArtAtlas"),creepAtlas:scene.textures.exists("creepAtlas"),environmentAtlas:scene.textures.exists("environmentAtlas"),structureAtlas:scene.textures.exists("structureAtlas"),spriteCount:heroes.filter(u=>!!u.sprite).length,mappedHeroSprites:heroes.filter(u=>u.sprite&&(u.heroKey==="nav"?u.sprite.texture.key==="unitAtlas":u.sprite.texture.key==="heroArtAtlas")).length,heroCount:heroes.length,boss:!!scene.boss,enemyThrone:!!scene.enemyThrone,decorations:scene.decorationLayer?.list?.length||0};
+    return {heroAtlas:scene.textures.exists("heroArtAtlas"),creepAtlas:scene.textures.exists("creepAtlas"),environmentAtlas:scene.textures.exists("environmentAtlas"),structureAtlas:scene.textures.exists("structureAtlas"),propsAtlas:scene.textures.exists("propsAtlas"),terrainAtlas:scene.textures.exists("terrainAtlas"),spriteCount:heroes.filter(u=>!!u.sprite).length,mappedHeroSprites:heroes.filter(u=>u.sprite&&(u.heroKey==="nav"?u.sprite.texture.key==="unitAtlas":u.sprite.texture.key==="heroArtAtlas")).length,heroCount:heroes.length,boss:!!scene.boss,enemyThrone:!!scene.enemyThrone,decorations:scene.decorationLayer?.list?.length||0};
   });
-  if(!visualState.heroAtlas||!visualState.creepAtlas||!visualState.environmentAtlas||!visualState.structureAtlas||visualState.spriteCount<6||visualState.mappedHeroSprites!==visualState.heroCount||visualState.decorations<18||visualState.boss||visualState.enemyThrone)throw new Error(label+" new art atlases or hidden-boss state invalid: "+JSON.stringify(visualState));
+  if(!visualState.heroAtlas||!visualState.creepAtlas||!visualState.environmentAtlas||!visualState.structureAtlas||!visualState.propsAtlas||!visualState.terrainAtlas||visualState.spriteCount<6||visualState.mappedHeroSprites!==visualState.heroCount||visualState.decorations<18||visualState.boss||visualState.enemyThrone)throw new Error(label+" new art atlases or hidden-boss state invalid: "+JSON.stringify(visualState));
   const collisionCheck=await page.evaluate(()=>{
     const scene=window.AscensionApp.arenaScene;
     const heroes=scene.units.filter(u=>u.type==="hero"&&u.side==="L"&&u.alive!==false);
