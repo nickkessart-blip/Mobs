@@ -218,7 +218,7 @@ class AscensionApp{
     const sprite=this.heroPortrait(h.key);
     return '<div class="hero-detail"><div class="hero-detail-art">'+sprite+'</div><div class="hero-detail-info">'+
       '<div class="eyebrow">'+(owned?"ОТКРЫТЫЙ ГЕРОЙ":"ЗАПИСЬ АРХИВА")+' · '+esc(h.rarity.toUpperCase())+'</div><h2>'+esc(h.name)+'</h2><div class="hero-role">'+esc(h.role.toUpperCase())+' · УРОВЕНЬ '+(level+1)+'</div>'+
-      '<div class="hero-lore">'+esc(lore[h.key]||"Этот герой пришёл из одного из забытых миров. Его прошлое связано с разломами Нави, а сила раскрывается через сражения и личные знаки.")+'</div>'+
+      '<div class="eyebrow">ИСТОРИЯ</div><div class="hero-lore">'+esc(lore[h.key]||"Этот герой пришёл из одного из забытых миров. Его прошлое связано с разломами Нави, а сила раскрывается через сражения и личные знаки.")+'</div>'+
       '<div class="hero-skill-grid"><div class="hero-skill"><span class="skill-key">Q</span><div><b>'+esc(qNames[h.q]||h.tag)+'</b><small>'+esc(qDesc[h.q]||"Боевой навык, который помогает отряду контролировать линию.")+'</small></div></div>'+
       '<div class="hero-skill"><span class="skill-key">W</span><div><b>'+esc(wNames[h.w]||"Тактический приём")+'</b><small>'+esc(wDesc[h.w]||"Тактический приём для выживания или добивания цели.")+'</small></div></div></div>'+
       '<div class="hero-detail-actions"><span class="note">Пробуждение: '+level+'/3 · '+cost+' пыли</span>'+
