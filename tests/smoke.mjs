@@ -88,7 +88,7 @@ async function testContext(context,label){
       await page.evaluate(stageNumber=>window.AscensionApp.onArenaWin({stage:stageNumber,waves:stageNumber+2,boss:true}),stage);
       const nextStage=page.locator('[data-modal-action="continue-stage"]');
       if(label==="mobile")await nextStage.tap();else await nextStage.click();
-      await page.waitForFunction(stageNumber=>window.__GAME_STATS__?.scene==="arena"&&window.__GAME_STATS__?.stage===stageNumber+1,{timeout:15000},stage);
+      await page.waitForFunction(stageNumber=>window.__GAME_STATS__?.scene==="arena"&&window.__GAME_STATS__?.stage===stageNumber+1,stage,{timeout:15000});
     }
   }
   await page.evaluate(()=>window.AscensionApp.onArenaWin({stage:4,waves:6,boss:true}));
@@ -112,7 +112,7 @@ try{
   await testContext(await browser.newContext({viewport:{width:915,height:412},deviceScaleFactor:1,isMobile:true,hasTouch:true}),"mobile");
   if(external.length)throw new Error("Unexpected external requests: "+external.join(", "));
   if(errors.length)throw new Error(errors.join("\n"));
-  console.log("ASCENSION browser smoke: PASS — desktop, landscape touch, first wave, shop, no console errors or external requests");
+  console.log("ASCENSION browser smoke: PASS — desktop, landscape touch, manual item purchase, all four stages, prestige completion, no console errors or external requests");
 }catch(error){
   console.error(error);
   process.exitCode=1;
