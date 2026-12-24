@@ -144,12 +144,16 @@ export class ArenaScene extends Phaser.Scene{
     return {role:def.role,hp:Math.round(fallback.hp*hpFactor),maxHp:Math.round(fallback.hp*hpFactor),damage:fallback.damage*damageFactor,range:fallback.range,speed:fallback.speed,attackCd:fallback.attackCd,color:Phaser.Display.Color.HexStringToColor(def.color).color,healPower:1+(def.role==="support"?(meta.supportRole||0)*.03:0),itemDefense:def.role==="tank"?(meta.tankRole||0)*.03:0};
   }
   spawnEnemyHeroes(){
-    if(this.enemyHeroesSpawned)return;this.enemyHeroesSpawned=true;
-    const stage=this.session.stage||1,count=C.PROGRESSION.enemyHeroWaves[stage-1]||2;
-    const start=stage===4?9:(stage-1)*2;
-    const keys=C.ENEMY_HEROES.slice(start,start+count);
+    if(this.enemyHeroesSpawned)return;
+    this.enemyHeroesSpawned=true;
+    const allied=new Set(this.session.team||[]);
+    const pool=C.HEROES.filter(hero=>!allied.has(hero.key));
+    for(let i=pool.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [pool[i],pool[j]]=[pool[j],pool[i]];
+    }
+    const keys=pool.slice(0,3).map(hero=>hero.key);
     keys.forEach((key,i)=>{
-      if(this.units.some(u=>u.type==="hero"&&u.side==="R"&&u.heroKey===key&&u.alive))return;
       const def=this.getDefinition(key),p=this.getStats(def,false);
       const h=this.addUnit({...p,side:"R",type:"hero",heroKey:key,role:def.role,x:855-i*24,y:(i-1)*23,team:"enemy",label:def.name,regen:1.4});
       h.abilities={q:def.q,w:def.w};
