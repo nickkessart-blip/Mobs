@@ -21,7 +21,7 @@ export class ArenaScene extends Phaser.Scene{
     this.paused=false;this.speed=1;this.finished=false;this.elapsed=0;this._id=0;this.boss=null;
   }
   preload(){
-    this.load.spritesheet("unitAtlas","./assets/unit-atlas.webp",{frameWidth:80,frameHeight:80});
+    this.load.spritesheet("unitAtlas","./assets/unit-atlas.svg",{frameWidth:80,frameHeight:80});
   }
   create(){
     this.parent=document.getElementById("game");
