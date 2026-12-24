@@ -95,12 +95,12 @@ export class ArenaScene extends Phaser.Scene{
   spriteFrame(u){
     if(u.type==="hero"){
       const index=C.HEROES.findIndex(hero=>hero.key===u.heroKey);
-      return Math.max(0,Math.min(24,index<0?0:index));
+      return Math.max(0,Math.min(25,index<0?0:index));
     }
-    if(u.type==="melee")return 25;
-    if(u.type==="ranged")return 26;
-    if(u.type==="fortified")return 25;
-    if(u.type==="neutral")return u.campIndex%2===0?25:26;
+    if(u.type==="melee")return 26;
+    if(u.type==="ranged")return 27;
+    if(u.type==="fortified")return 28;
+    if(u.type==="neutral")return u.campIndex%2===0?26:27;
     if(u.type==="boss")return 16;
     return null;
   }
