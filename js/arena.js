@@ -423,15 +423,19 @@ export class ArenaScene extends Phaser.Scene{
   resolveHeroCollisions(){
     const heroes=this.units.filter(u=>alive(u)&&u.type==="hero");
     const minDistance=36;
-    for(let i=0;i<heroes.length;i++){
-      for(let j=i+1;j<heroes.length;j++){
-        const a=heroes[i],b=heroes[j];
-        let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-        if(d>=minDistance)continue;
-        if(d<.001){const angle=((i*3+j*5)%8)*Math.PI/4;dx=Math.cos(angle);dy=Math.sin(angle);d=1;}
-        const push=(minDistance-d)*.5,ux=dx/d,uy=dy/d;
-        a.x=clamp(a.x-ux*push,12,988);a.y=clamp(a.y-uy*push,-150,150);
-        b.x=clamp(b.x+ux*push,12,988);b.y=clamp(b.y+uy*push,-150,150);
+    for(let pass=0;pass<4;pass++){
+      for(let i=0;i<heroes.length;i++){
+        for(let j=i+1;j<heroes.length;j++){
+          const a=heroes[i],b=heroes[j],dx=b.x-a.x,dy=b.y-a.y;
+          const d=Math.hypot(dx,dy);
+          if(d>=minDistance)continue;
+          let ux,uy;
+          if(d<.001){const angle=((i*3+j*5)%8)*Math.PI/4;ux=Math.cos(angle);uy=Math.sin(angle);}
+          else{ux=dx/d;uy=dy/d;}
+          const push=(minDistance-d)*.5;
+          a.x=clamp(a.x-ux*push,12,988);a.y=clamp(a.y-uy*push,-150,150);
+          b.x=clamp(b.x+ux*push,12,988);b.y=clamp(b.y+uy*push,-150,150);
+        }
       }
     }
   }
