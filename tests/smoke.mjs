@@ -96,7 +96,7 @@ async function testContext(context,label){
     if(scene.enemyTower){scene.enemyTower.alive=false;scene.enemyTower.hp=0;scene.enemyTower.g?.setVisible(false);}
     scene.units.filter(u=>u.side==="R"&&["hero","melee","ranged","fortified"].includes(u.type)).forEach(u=>{u.alive=false;u.hp=0;});
     scene.updateBoss(.1);
-    return {boss:!!scene.boss&&scene.boss.alive!==false,tower:scene.enemyTower?.alive,remaining:scene.units.filter(u=>u.side==="R"&&u.alive!==false&&u.hp>0).length};
+    return {boss:!!scene.boss&&scene.boss.alive!==false,tower:scene.enemyTower?.alive,remaining:scene.units.filter(u=>u.side==="R"&&u.type!=="boss"&&u.alive!==false&&u.hp>0).length};
   });
   if(!bossGate.boss||bossGate.tower||bossGate.remaining!==0)throw new Error(label+" boss gate did not unlock after tower, waves and enemy cleanup: "+JSON.stringify(bossGate));
   const canvas=page.locator("#game canvas:not(#miniMapCanvas)");
