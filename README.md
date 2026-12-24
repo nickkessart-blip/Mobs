@@ -30,8 +30,8 @@
 - js/rules.js — ИИ, волны, урон, гача и награды.
 - js/arena.js — изометрическая арена и симуляция.
 - js/app.js — крепость, здания, досье героев, портал и прогресс.
-- assets/unit-atlas.webp — спрайты героев и существ.
-- assets/hub-town.webp — фон поселения.
+- assets/unit-atlas.svg — спрайты героев и существ.
+- assets/hub-town.svg — фон поселения.
 - docs/ — дизайн и схемы.
 - tests/ — проверки правил и браузерные smoke-тесты.
 - vendor/phaser/ — локальный Phaser 3.80.0.
