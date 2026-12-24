@@ -22,11 +22,14 @@ export class ArenaScene extends Phaser.Scene{
   }
   preload(){
     this.load.spritesheet("unitAtlas","./assets/unit-atlas.svg",{frameWidth:80,frameHeight:80});
+    this.load.image("arenaMap","./assets/arena-map.svg");
   }
   create(){
     this.parent=document.getElementById("game");
     this.W=this.scale.gameSize.width||1280;this.H=this.scale.gameSize.height||720;
     this.world=this.add.container(0,0);
+    this.terrain=this.add.image(this.W/2,this.H/2,"arenaMap").setDisplaySize(this.W,this.H);
+    this.world.add(this.terrain);
     this.bg=this.add.graphics();this.world.add(this.bg);this.drawMap();
     this.unitLayer=this.add.container(0,0);this.fxLayer=this.add.container(0,0);
     this.overlay=this.add.graphics().setDepth(210);
@@ -61,33 +64,23 @@ export class ArenaScene extends Phaser.Scene{
   iso(x,y,z=0){return {x:this.W/2+(x-500)*0.76+y*0.36,y:this.H*.46+(x-500)*0.28+y*0.42-z};}
   drawMap(){
     const g=this.bg;g.clear();
-    g.fillStyle(0x17241a,1);g.fillRect(0,0,this.W,this.H);
-    // Outer marsh and forest bands.
-    for(let i=0;i<42;i++){
-      const x=(i*173)%this.W,y=(i*97)%this.H;
-      g.fillStyle(i%3===0?0x1d3323:0x203827,0.65);g.fillEllipse(x,y,34+(i%4)*8,18+(i%3)*7);
-      g.fillStyle(0x34472d,0.32);g.fillEllipse(x-4,y-5,14,7);
+    // The terrain texture carries the lane, forests, fences and tower pads.
+    // These lightweight accents remain decorative and never participate in collision.
+    for(let x=45;x<960;x+=58){
+      const p=this.iso(x,Math.sin(x*.04)*16);
+      g.fillStyle(x%3===0?0xc1aa7a:0x6a5941,.22);
+      g.fillRect(p.x-3,p.y-2,7,3);
     }
-    // Isometric lane: wide readable dirt path.
-    const corners=[this.iso(0,-95),this.iso(1000,-95),this.iso(1000,95),this.iso(0,95)];
-    g.fillStyle(0x3c382b,1);g.beginPath();g.moveTo(corners[0].x,corners[0].y);corners.slice(1).forEach(p=>g.lineTo(p.x,p.y));g.closePath();g.fillPath();
-    const inner=[this.iso(0,-64),this.iso(1000,-64),this.iso(1000,64),this.iso(0,64)];
-    g.fillStyle(0x554633,1);g.beginPath();g.moveTo(inner[0].x,inner[0].y);inner.slice(1).forEach(p=>g.lineTo(p.x,p.y));g.closePath();g.fillPath();
-    // Path tiles and stones are decorative, never colliders.
-    for(let x=28;x<1000;x+=42){
-      const p=this.iso(x,(Math.floor(x/42)%2?20:-20));g.fillStyle(0x6a5940,0.32);g.fillRect(p.x-5,p.y-2,10,4);
+    C.ARENA.campPositions.forEach((v)=>{
+      const p=this.iso(v.x,v.y);
+      g.fillStyle(0x766344,.58);g.fillCircle(p.x,p.y,17);
+      g.lineStyle(2,0xe3c16c,.65);g.strokeCircle(p.x,p.y,19);
+      g.fillStyle(0xc5ac78,.5);g.fillRect(p.x-6,p.y-2,12,4);
+    });
+    for(let i=0;i<7;i++){
+      const p=this.iso(95+i*145,(i%2?70:-70));
+      g.fillStyle(0xa6c48a,.06);g.fillCircle(p.x,p.y,26);
     }
-    g.lineStyle(2,0xd7bd77,0.22);const a=this.iso(0,0),b=this.iso(1000,0);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.strokePath();
-    // Jungle pockets.
-    for(const side of [-1,1]) for(let i=0;i<18;i++){
-      const x=70+(i*49)%860,y=side*(130+(i%3)*27),p=this.iso(x,y);
-      g.fillStyle(i%4===0?0x5b4835:0x25462d,0.9);g.fillCircle(p.x,p.y,9+(i%3)*3);
-      g.fillStyle(0x496b3b,0.8);g.fillCircle(p.x-3,p.y-7,7+(i%4));
-    }
-    // Camp marker stones.
-    C.ARENA.campPositions.forEach((v,i)=>{const p=this.iso(v.x,v.y);g.fillStyle(0x766344,0.9);g.fillCircle(p.x,p.y,20);g.lineStyle(2,0xe3c16c,0.8);g.strokeCircle(p.x,p.y,21);});
-    // Day/night swamp ambience with flat low-cost shapes.
-    for(let i=0;i<8;i++){const p=this.iso(90+i*145,(i%2?70:-70));g.fillStyle(0x9eae76,0.05);g.fillCircle(p.x,p.y,32);}
   }
   addUnit(data){
     const u={id:"u"+(this._id=(this._id||0)+1),alive:true,attackTimer:0,thinkTimer:0,abilityQ:2,abilityW:4,regen:0,shield:0,shieldTimer:0,retreat:false,targetId:null,bless:0,stun:0,respawn:0,items:[], ...data};
