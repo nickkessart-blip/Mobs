@@ -10,7 +10,7 @@ const stageNames=["Забытый тракт","Болотная гряда","К�
 const colors={L:0x83a96e,R:0xb65f55,neutral:0x9b865d,gold:0xe4c66e,blue:0x8eb8d9};
 
 export class ArenaScene extends Phaser.Scene{
-  constructor(){super({key:"ArenaScene"});this.units=[];this.effects=[];this.zones=[];this.sparks=[];this.wave=0;this.nextWave=0;this.aiClock=0;this.towerClock=0;this.hudClock=0;this.bossClock=0;this.cursorClock=0;this.cursorBossHits=[];this.pointerWorld={x:500,y:0};this.cursorTarget=null;this.cursorLock=0;this.cursorStun=0;this.paused=false;this.speed=1;this.finished=false;}
+  constructor(){super({key:"ArenaScene"});this.units=[];this.effects=[];this.zones=[];this.sparks=[];this.wave=0;this.nextWave=0;this.aiClock=0;this.towerClock=0;this.hudClock=0;this.bossClock=0;this.cursorClock=0;this.cursorBossHits=[];this.cleanupClock=2;this.pointerWorld={x:500,y:0};this.cursorTarget=null;this.cursorLock=0;this.cursorStun=0;this.paused=false;this.speed=1;this.finished=false;}
   init(data={}){this.session=data.session||window.__ASCENSION_SESSION__||{};}
   create(){
     this.parent=document.getElementById("game");
@@ -101,13 +101,14 @@ export class ArenaScene extends Phaser.Scene{
     });
   }
   getDefinition(key){return C.HEROES.find(h=>h.key===key)||C.HEROES[0];}
-  getStats(def){
+  getStats(def,player=true){
     const role=C.ROLE_STATS[def.role]||C.ROLE_STATS.fighter;
     const fallback=def.rarity==="free"?def:role;
-    const meta=this.session.meta||{};
-    const personal=(this.session.heroPerks?.[def.key]||0)*.05;
-    const hpFactor=(1+(meta.heroHealth||0)*.04+(def.role==="tank"?(meta.tankRole||0)*.03:0))*(1+personal);
-    const damageFactor=(1+(meta.heroDamage||0)*.03+(def.role==="carry"?(meta.carryRole||0)*.03:0))*(1+personal);
+    const meta=player?(this.session.meta||{}):{};
+    const personal=player?(this.session.heroPerks?.[def.key]||0)*.05:0;
+    const enemyScale=player?1:1+((this.session.stage||1)-1)*.12;
+    const hpFactor=(1+(meta.heroHealth||0)*.04+(def.role==="tank"?(meta.tankRole||0)*.03:0))*(1+personal)*enemyScale;
+    const damageFactor=(1+(meta.heroDamage||0)*.03+(def.role==="carry"?(meta.carryRole||0)*.03:0))*(1+personal)*enemyScale;
     return {role:def.role,hp:Math.round(fallback.hp*hpFactor),maxHp:Math.round(fallback.hp*hpFactor),damage:fallback.damage*damageFactor,range:fallback.range,speed:fallback.speed,attackCd:fallback.attackCd,color:Phaser.Display.Color.HexStringToColor(def.color).color,healPower:1+(def.role==="support"?(meta.supportRole||0)*.03:0),itemDefense:def.role==="tank"?(meta.tankRole||0)*.03:0};
   }
   spawnEnemyHeroes(){
@@ -115,7 +116,7 @@ export class ArenaScene extends Phaser.Scene{
     const keys=C.ENEMY_HEROES.slice((stage-1)*2,(stage-1)*2+count);
     keys.forEach((key,i)=>{
       if(this.units.some(u=>u.type==="hero"&&u.side==="R"&&u.heroKey===key&&u.alive))return;
-      const def=this.getDefinition(key),p=this.getStats(def);
+      const def=this.getDefinition(key),p=this.getStats(def,false);
       const h=this.addUnit({...p,side:"R",type:"hero",heroKey:key,role:def.role,x:855-i*24,y:(i-1)*23,team:"enemy",label:def.name,regen:1.4});
       h.abilities={q:def.q,w:def.w};
     });
@@ -153,9 +154,10 @@ export class ArenaScene extends Phaser.Scene{
       disposable.alive=false;disposable.hp=0;disposable.g?.setVisible(false);
     }
     const key=type==="fortified"?"fortified":type;
-    const p=key==="fortified"?{hp:C.ARENA.fortifiedHp,damage:C.ARENA.fortifiedDamage,speed:C.ARENA.fortifiedSpeed,range:C.ARENA.fortifiedRange,attackCd:C.ARENA.fortifiedCd,radius:15}
-      :key==="ranged"?{hp:C.ARENA.rangedHp,damage:C.ARENA.rangedDamage,speed:C.ARENA.rangedSpeed,range:C.ARENA.rangedRange,attackCd:C.ARENA.rangedCd,radius:10}
-      :{hp:C.ARENA.meleeHp,damage:C.ARENA.meleeDamage,speed:C.ARENA.meleeSpeed,range:C.ARENA.meleeRange,attackCd:C.ARENA.meleeCd,radius:12};
+    const stage=this.session.stage||1,enemyScale=side==="R"?1+(stage-1)*.10:1;
+    const p=key==="fortified"?{hp:Math.round(C.ARENA.fortifiedHp*enemyScale),damage:C.ARENA.fortifiedDamage*enemyScale,speed:C.ARENA.fortifiedSpeed,range:C.ARENA.fortifiedRange,attackCd:C.ARENA.fortifiedCd,radius:15}
+      :key==="ranged"?{hp:Math.round(C.ARENA.rangedHp*enemyScale),damage:C.ARENA.rangedDamage*enemyScale,speed:C.ARENA.rangedSpeed,range:C.ARENA.rangedRange,attackCd:C.ARENA.rangedCd,radius:10}
+      :{hp:Math.round(C.ARENA.meleeHp*enemyScale),damage:C.ARENA.meleeDamage*enemyScale,speed:C.ARENA.meleeSpeed,range:C.ARENA.meleeRange,attackCd:C.ARENA.meleeCd,radius:12};
     const u=this.addUnit({side,type:key,x,y,hp:p.hp,maxHp:p.hp,...p,team:side==="L"?"player":"enemy",label:key==="fortified"?"Укреплённый миньон":key==="ranged"?"Дальний миньон":"Боец"});
     return u;
   }
@@ -173,6 +175,7 @@ export class ArenaScene extends Phaser.Scene{
     if(this.towerClock<=0){this.towerClock=C.ARENA.towerThink;this.thinkTowers();}
     this.moveAndAttack(dt);
     this.updateBoss(dt);
+    this.cleanupClock-=dt;if(this.cleanupClock<=0){this.cleanupClock=2;this.recycleDeadUnits();}
     this.updateCursor(dt);
     if(window.AscensionApp?.tutorialTick)window.AscensionApp.tutorialTick(dt);
     this.updateEffects(dt);
@@ -192,7 +195,8 @@ export class ArenaScene extends Phaser.Scene{
       u.bless=Math.max(0,(u.bless||0)-dt);u.stun=Math.max(0,(u.stun||0)-dt);
       u.silenceTimer=Math.max(0,(u.silenceTimer||0)-dt);u.slowTimer=Math.max(0,(u.slowTimer||0)-dt);if(u.slowTimer<=0)u.moveFactor=1;
       u.markTimer=Math.max(0,(u.markTimer||0)-dt);if(u.markTimer<=0)u.damageTakenMultiplier=1;
-      u.echoTimer=Math.max(0,(u.echoTimer||0)-dt);u.lifestealTimer=Math.max(0,(u.lifestealTimer||0)-dt);if(u.lifestealTimer<=0&&u.type==="hero")u.lifesteal=0;
+      u.echoTimer=Math.max(0,(u.echoTimer||0)-dt);u.lifestealTimer=Math.max(0,(u.lifestealTimer||0)-dt);if(u.lifestealTimer<=0&&u.type==="hero"){u.tempLifesteal=0;u.lifesteal=u.itemLifesteal||0;}
+      u.forcedTimer=Math.max(0,(u.forcedTimer||0)-dt);if(u.forcedTimer<=0)u.forcedTarget=null;
       const regen=(u.regen||0)*(u.bless>0?1.2:1)*dt;
       u.hp=Math.min(u.maxHp,u.hp+regen);
       if(u.poison){u.poison.time-=dt;u.hp-=u.poison.dps*dt;if(u.poison.time<=0)u.poison=null;if(u.hp<=0)this.kill(u,null,false);}
@@ -224,7 +228,8 @@ export class ArenaScene extends Phaser.Scene{
         if(neutral.awake||nearestEnemy>200)candidates.push(neutral);
       }
       if(structure&&dist(h,structure)<=C.AI.aggroRange)candidates.push(structure);
-      const selected=chooseTarget(h,candidates,{aggroRange:C.AI.aggroRange,alliedCreeps,allowNeutral:nearestEnemy>200,enemyDistance:nearestEnemy,allyUnderThreat:attackingThreats.length>0,threatenedAllyId:hurtAlly?.id,threatenedEnemyIds:attackingThreats.map(e=>e.id),nearbyEnemyCount:candidates.filter(e=>e.side!==h.side).length});
+      const forced=this.units.find(u=>u.id===h.forcedTarget&&alive(u)&&u.side!==h.side&&dist(h,u)<=C.AI.aggroRange);
+      const selected=h.forcedTimer>0&&forced?forced:chooseTarget(h,candidates,{aggroRange:C.AI.aggroRange,alliedCreeps,allowNeutral:nearestEnemy>200,enemyDistance:nearestEnemy,allyUnderThreat:attackingThreats.length>0,threatenedAllyId:hurtAlly?.id,threatenedEnemyIds:attackingThreats.map(e=>e.id),nearbyEnemyCount:candidates.filter(e=>e.side!==h.side).length});
       h.targetId=selected?.id||null;
     }
   }
@@ -292,7 +297,7 @@ export class ArenaScene extends Phaser.Scene{
     }else if(spell.w==="echo"&&h.abilityW<=0){
       h.echoTimer=5;h.abilityW=12;this.floatText(h,"ЭХО АТАКИ",0xc9aae4);
     }else if(spell.w==="lifesteal"&&h.abilityW<=0){
-      h.lifesteal=Math.max(h.lifesteal||0,.18);h.lifestealTimer=5;h.abilityW=13;this.floatText(h,"КРОВАВЫЙ ГОЛОД",0xd88983);
+      h.tempLifesteal=.18;h.lifesteal=(h.itemLifesteal||0)+h.tempLifesteal;h.lifestealTimer=5;h.abilityW=13;this.floatText(h,"КРОВАВЫЙ ГОЛОД",0xd88983);
     }else if(spell.w==="poison"&&h.abilityW<=0&&target){
       this.areaDamage(h,target,90,h.damage*1.1*power,"poison");h.abilityW=12;this.floatText(target,"ЯДОВИТЫЙ ТУМАН",0xaac66e);
     }else if(spell.w==="execute"&&h.abilityW<=0&&target&&target.hp/target.maxHp<.65){
@@ -500,7 +505,7 @@ export class ArenaScene extends Phaser.Scene{
     const reduction=clamp((target.damageReduction||0)+(target.itemDefense||0),0,0.75);
     d*=1-reduction;d*=target.damageTakenMultiplier||1;
     target.hp-=d;
-    if(target.g)this.floatText(target,"-"+Math.round(d),0xffd77e);
+    if(target.type==="hero"||target.type==="tower"||target.type==="throne"||target.type==="boss"||byCursor){if(target.g)this.floatText(target,"-"+Math.round(d),0xffd77e);}
     if(source?.type==="hero"&&source.lifesteal>0&&d>0)this.heal(source,d*source.lifesteal);
     if(target.hp<=0)this.kill(target,source,byCursor);
   }
@@ -546,6 +551,14 @@ export class ArenaScene extends Phaser.Scene{
     this.tweens.add({targets:t,y:t.y-22,alpha:0,duration:680,onComplete:()=>t.destroy()});
   }
   log(message){window.AscensionApp?.log(message);}
+  recycleDeadUnits(){
+    this.units=this.units.filter(u=>{
+      if(u.alive!==false)return true;
+      if(u.type==="hero"&&u.team==="player")return true;
+      if(["tower","throne","boss","camp"].includes(u.type))return true;
+      u.g?.destroy();return false;
+    });
+  }
   updateEffects(dt){
     this.effects=this.effects.filter(e=>(e.time-=dt)>0);
   }
@@ -554,10 +567,9 @@ export class ArenaScene extends Phaser.Scene{
     if(this.playerThrone.hp<=0){this.finished=true;window.AscensionApp?.onArenaLose({stage:this.session.stage,waves:this.wave,boss:false});}
   }
   drawUnits(){
-    const sorted=this.units.filter(u=>u.alive!==false&&u.type!=="camp").sort((a,b)=>this.iso(a.x,a.y).y-this.iso(b.x,b.y).y);
-    for(const u of this.units){
-      if(!u.g)continue;
-      u.g.clear();if(!alive(u)){u.g.setVisible(false);continue;}u.g.setVisible(true);
+    const sorted=this.units.filter(u=>alive(u)&&u.type!=="camp").sort((a,b)=>this.iso(a.x,a.y).y-this.iso(b.x,b.y).y);
+    for(const u of this.units){if(u.g&&u.type==="camp")u.g.setVisible(false);}
+    for(const u of sorted){if(!u.g)continue;u.g.clear();u.g.setVisible(true);
       const p=this.iso(u.x,u.y),g=u.g;g.setDepth(p.y);
       if(u.type==="tower"||u.type==="throne"||u.type==="boss"){this.drawStructure(g,u,p);continue;}
       if(u.type==="neutral"){this.drawMonster(g,u,p);continue;}
@@ -641,7 +653,7 @@ export class ArenaScene extends Phaser.Scene{
     if(item.stat==="speed"){hero.speed*=1+item.value;hero.attackCd*=.92;}
     if(item.stat==="spell")hero.spellPower=(hero.spellPower||1)+item.value;
     if(item.stat==="defense"){hero.itemDefense=(hero.itemDefense||0)+item.value;hero.regen=(hero.regen||0)+1.2;}
-    if(item.stat==="lifesteal")hero.lifesteal=(hero.lifesteal||0)+item.value;
+    if(item.stat==="lifesteal"){hero.itemLifesteal=(hero.itemLifesteal||0)+item.value;hero.lifesteal=(hero.itemLifesteal||0)+(hero.tempLifesteal||0);}
     if(announce)this.floatText(hero,"ПРЕДМЕТ",0xe4c66e);
   }
   setPaused(value){this.paused=!!value;}
