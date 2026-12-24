@@ -212,6 +212,7 @@ export class ArenaScene extends Phaser.Scene{
     if(this.aiClock<=0){this.aiClock=C.ARENA.aiThink;this.thinkHeroes();}
     if(this.towerClock<=0){this.towerClock=C.ARENA.towerThink;this.thinkTowers();}
     this.moveAndAttack(dt);
+    this.resolveHeroCollisions();
     this.updateBoss(dt);
     this.cleanupClock-=dt;if(this.cleanupClock<=0){this.cleanupClock=2;this.recycleDeadUnits();}
     this.updateCursor(dt);
@@ -228,7 +229,7 @@ export class ArenaScene extends Phaser.Scene{
         continue;
       }
       if(!alive(u))continue;
-      u.attackTimer=Math.max(0,u.attackTimer-dt);u.abilityQ=Math.max(0,u.abilityQ-dt);u.abilityW=Math.max(0,u.abilityW-dt);
+      u.attackTimer=Math.max(0,u.attackTimer-dt);u.abilityQ=Math.max(0,u.abilityQ-dt);u.abilityW=Math.max(0,u.abilityW-dt);u.hitFlash=Math.max(0,(u.hitFlash||0)-dt);
       u.shieldTimer=Math.max(0,(u.shieldTimer||0)-dt);if(u.shieldTimer<=0){u.damageReduction=0;if(u.type==="hero")u.shield=0;}
       u.bless=Math.max(0,(u.bless||0)-dt);u.stun=Math.max(0,(u.stun||0)-dt);
       u.silenceTimer=Math.max(0,(u.silenceTimer||0)-dt);u.slowTimer=Math.max(0,(u.slowTimer||0)-dt);if(u.slowTimer<=0)u.moveFactor=1;
@@ -416,6 +417,22 @@ export class ArenaScene extends Phaser.Scene{
     if(target.type==="tower"||target.type==="throne")u.attackingStructure=true;
     if(u.attackTimer<=0){u.attackTimer=u.attackCd;this.damage(u,target,u.damage);this.flashLine(u,target);}
   }
+
+  resolveHeroCollisions(){
+    const heroes=this.units.filter(u=>alive(u)&&u.type==="hero");
+    const minDistance=36;
+    for(let i=0;i<heroes.length;i++){
+      for(let j=i+1;j<heroes.length;j++){
+        const a=heroes[i],b=heroes[j];
+        let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+        if(d>=minDistance)continue;
+        if(d<.001){const angle=((i*3+j*5)%8)*Math.PI/4;dx=Math.cos(angle);dy=Math.sin(angle);d=1;}
+        const push=(minDistance-d)*.5,ux=dx/d,uy=dy/d;
+        a.x=clamp(a.x-ux*push,12,988);a.y=clamp(a.y-uy*push,-150,150);
+        b.x=clamp(b.x+ux*push,12,988);b.y=clamp(b.y+uy*push,-150,150);
+      }
+    }
+  }
   moveToward(u,target,dt){
     const dir=SIDE_DIR[u.side]||Math.sign(target.x-u.x);
     const dx=target.x-u.x,dy=target.y-u.y,len=Math.hypot(dx,dy)||1;
@@ -563,7 +580,7 @@ export class ArenaScene extends Phaser.Scene{
     if(target.shield>0){const absorbed=Math.min(target.shield,d);target.shield-=absorbed;d-=absorbed;}
     const reduction=clamp((target.damageReduction||0)+(target.itemDefense||0),0,0.75);
     d*=1-reduction;d*=target.damageTakenMultiplier||1;
-    target.hp-=d;
+    target.hp-=d;target.hitFlash=.16;
     if(target.type==="hero"||target.type==="tower"||target.type==="throne"||target.type==="boss"||byCursor){if(target.g)this.floatText(target,"-"+Math.round(d),0xffd77e);}
     if(source?.type==="hero"&&source.lifesteal>0&&d>0)this.heal(source,d*source.lifesteal);
     if(target.hp<=0)this.kill(target,source,byCursor);
@@ -615,7 +632,7 @@ export class ArenaScene extends Phaser.Scene{
       if(u.alive!==false)return true;
       if(u.type==="hero"&&u.team==="player")return true;
       if(["tower","throne","boss","camp"].includes(u.type))return true;
-      u.g?.destroy();return false;
+      u.sprite?.destroy();u.g?.destroy();return false;
     });
   }
   updateEffects(dt){
@@ -651,6 +668,7 @@ export class ArenaScene extends Phaser.Scene{
         if(u.type==="fortified"){g.lineStyle(2,0xe6bf6e,.9);g.strokeCircle(p.x,p.y-21,23);}
         this.drawHp(g,p,u);continue;
       }
+      if(u.hitFlash>0){g.fillStyle(u.side==="L"?0x9fd6ff:0xff9a87,.95);g.fillCircle(p.x,p.y-46,5+u.hitFlash*12);}
       if(u.type==="hero"){
         g.fillStyle(0x050805,.48);g.fillEllipse(p.x,p.y+5,46,13);
         g.lineStyle(2,u.side==="L"?0x78bfff:0xff847a,.95);g.strokeEllipse(p.x,p.y+1,36,13);
