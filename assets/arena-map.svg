@@ -45,10 +45,10 @@
 <ellipse cx="954" cy="444" rx="79" ry="34" fill="#4d4a3e" stroke="#958d74" stroke-width="7"/><ellipse cx="954" cy="444" rx="58" ry="24" fill="#77715b" stroke="#c4b58b" stroke-width="4"/>
 </g>
 <g>
-<ellipse cx="370" cy="122" rx="66" ry="30" fill="#283d31" stroke="#887650" stroke-width="3" stroke-dasharray="9 7"/>
-<ellipse cx="752" cy="590" rx="74" ry="32" fill="#263e35" stroke="#887650" stroke-width="3" stroke-dasharray="9 7"/>
-<path d="M331 124 L348 106 L364 124 L347 142Z" fill="#857654" stroke="#252d30" stroke-width="3"/>
-<path d="M738 590 L754 572 L771 590 L754 608Z" fill="#857654" stroke="#252d30" stroke-width="3"/>
+<ellipse cx="478" cy="239" rx="66" ry="30" fill="#283d31" stroke="#887650" stroke-width="3" stroke-dasharray="9 7"/>
+<ellipse cx="802" cy="423" rx="74" ry="32" fill="#263e35" stroke="#887650" stroke-width="3" stroke-dasharray="9 7"/>
+<path d="M439 241 L456 223 L472 241 L455 259Z" fill="#857654" stroke="#252d30" stroke-width="3"/>
+<path d="M785 423 L801 405 L818 423 L801 441Z" fill="#857654" stroke="#252d30" stroke-width="3"/>
 </g>
 <g fill="url(#mist)"><ellipse cx="260" cy="300" rx="170" ry="84"/><ellipse cx="820" cy="380" rx="150" ry="70"/></g>
 <g fill="#bfbe8a" opacity=".7"><rect x="208" y="376" width="8" height="4"/><rect x="258" y="424" width="6" height="4"/><rect x="510" y="310" width="8" height="4"/><rect x="630" y="355" width="7" height="4"/><rect x="820" y="485" width="8" height="4"/><rect x="1045" y="500" width="7" height="4"/></g>
