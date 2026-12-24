@@ -43,7 +43,8 @@ async function testContext(context,label){
   if(rosterCount!==26)throw new Error(label+" barracks archive should expose 26 heroes, got "+rosterCount);
   await activate(page.locator('[data-hero-detail="guard"]').first());
   const dossier=await page.locator(".hero-detail").innerText();
-  if(!dossier.includes("Страж")||!dossier.toUpperCase().includes("ИСТОРИЯ")||!dossier.includes("HP")||!dossier.includes("Q")||!dossier.includes("W"))throw new Error(label+" hero dossier missing portrait, stats, skills or lore");
+  const dossierChecks={name:dossier.includes("Страж"),history:dossier.toUpperCase().includes("ИСТОРИЯ"),hp:dossier.includes("HP"),q:dossier.includes("Q"),w:dossier.includes("W")};
+  if(Object.values(dossierChecks).some(ok=>!ok))throw new Error(label+" hero dossier check failed: "+JSON.stringify({dossierChecks,dossier}));
   await activate(page.locator('[data-hero-detail="viy"]'));
   const lockedDossier=await page.locator(".hero-detail").innerText();
   if(!lockedDossier.includes("Вий")||!lockedDossier.includes("каменный страж"))throw new Error(label+" locked hero should have its own dossier and lore");
