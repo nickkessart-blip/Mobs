@@ -111,6 +111,7 @@ class AscensionApp{
     });
     $("pauseToggle").addEventListener("click",()=>this.togglePause());
     $("leaveArena").addEventListener("click",()=>this.showPauseModal());
+    $("cursorLockToggle").addEventListener("click",()=>this.arenaScene?.togglePointerLock());
     $("speedToggle").addEventListener("click",()=>{
       if(!this.arenaScene)return;this.arenaScene.setSpeed(this.arenaScene.speed===1?2:1);
       $("speedToggle").textContent="Скорость ×"+this.arenaScene.speed;
