@@ -120,6 +120,11 @@ export class ArenaScene extends Phaser.Scene{
     return null;
   }
   prepareSpriteAtlas(sourceKey,textureKey,frameWidth,frameHeight,columns,rows){
+    // Scene restarts reuse textures already registered in Phaser's global TextureManager.
+    if(this.textures.exists(textureKey)){
+      if(this.textures.exists(sourceKey))this.textures.remove(sourceKey);
+      return true;
+    }
     const sourceTexture=this.textures.get(sourceKey);
     const source=sourceTexture?.getSourceImage?.()||sourceTexture?.source?.[0]?.image;
     if(!source)return false;
