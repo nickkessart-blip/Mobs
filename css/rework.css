@@ -135,6 +135,8 @@ html,body{background:#0d1420}
   border-bottom:2px solid #667b97;box-shadow:0 3px 12px #0007;gap:14px
 }
 .arena-top>div:first-child{min-width:180px}.arena-top strong{font:800 14px Georgia,serif;color:#ffda80}
+.arena-score{padding:5px 12px;border:1px solid #6f8099;border-radius:8px;background:#111b2b;color:#f7d67a;font-size:15px;font-weight:1000;letter-spacing:2px;white-space:nowrap}
+.arena-timer{color:#f4efdf;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .arena-top span,.objective{font-size:10px;color:#ccd4df}
 .arena-resources{padding:7px 10px;border:1px solid #62748b;border-radius:7px;background:#101a2a;color:#ffcf64}
 .arena-layout{background:#0b1320}
@@ -229,6 +231,7 @@ button:disabled{opacity:.42;filter:grayscale(.45)}
  .hero-lore{font-size:8px;padding:7px;margin:6px 0}
  .hero-skill{padding:6px}.hero-skill small{font-size:7px}
  .arena-top{height:34px;min-height:34px;padding:0 8px}
+ .arena-score{font-size:10px;padding:3px 6px}.arena-timer{font-size:8px}
  .battle-side{width:146px;min-width:140px;padding:4px;gap:3px}
  .battle-heroes{gap:2px}
  .battle-hero{grid-template-columns:26px minmax(0,1fr);padding:2px;gap:3px}
