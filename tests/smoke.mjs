@@ -27,15 +27,42 @@ async function testContext(context,label){
   page.on("request",request=>{try{if(new URL(request.url()).origin!==origin)external.push(request.url());}catch{}});
   await page.goto(origin,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>window.__GAME_READY__===true,{timeout:10000});
+  const activate=async locator=>{if(label==="mobile")await locator.tap();else await locator.click();};
   if(label==="mobile"){
     const rotate=await page.locator("#rotateNotice").evaluate(el=>getComputedStyle(el).display);
     if(rotate!=="none")throw new Error("Landscape device incorrectly shows portrait warning");
   }
-  await page.locator('[data-action="start-tutorial"]').click();
+  await activate(page.locator('[data-building="barracks"]').first());
+  if(!(await page.locator(".drawer-head").innerText()).includes("КАЗАРМЫ"))throw new Error(label+" barracks submenu did not open");
+  await activate(page.locator('[data-hero-detail="guard"]').first());
+  const dossier=await page.locator(".hero-detail").innerText();
+  if(!dossier.includes("Страж")||!dossier.includes("История")&&!dossier.includes("щит"))throw new Error(label+" hero dossier missing portrait/skills/lore");
+  await activate(page.locator('[data-action="back-to-roster"]'));
+  await activate(page.locator('[data-building="keep"]'));
+  await activate(page.locator('[data-action="start-tutorial"]').first());
   await page.waitForFunction(()=>window.__GAME_STATS__?.scene==="arena",{timeout:15000});
   await delay(4200);
   const stats=await page.evaluate(()=>window.__GAME_STATS__);
   if(!stats||stats.wave<1)throw new Error(label+" arena did not spawn its first wave");
+  if(stats.enemyHeroes!==3)throw new Error(label+" must spawn exactly three enemy heroes from the shared pool: "+JSON.stringify(stats));
+  if(stats.bossVisible)throw new Error(label+" boss appeared before the enemy tower was destroyed");
+  const cursorCheck=await page.evaluate(()=>{
+    const scene=window.AscensionApp.arenaScene;
+    const target=scene.units.find(u=>u.side==="R"&&u.type==="melee"&&u.alive!==false&&u.hp>0);
+    if(!target)return {error:"no enemy creep to test cursor"};
+    const point=scene.iso(target.x,target.y);
+    scene.setPointer({x:point.x,y:point.y-34});
+    scene.cursorClock=0;
+    scene.pointerDown({x:point.x,y:point.y-34});
+    scene.cursorClock=0;
+    const before=target.hp;
+    scene.updateCursor(1);
+    const after=target.hp;
+    scene.setPointer({x:-120,y:-120});
+    return {before,after,target:scene.cursorTarget,pointerInside:scene.pointerInside,clamped:scene.pointerScreen};
+  });
+  if(cursorCheck.error||cursorCheck.after>=cursorCheck.before||!cursorCheck.target)throw new Error(label+" cursor did not damage the selected enemy: "+JSON.stringify(cursorCheck));
+  if(cursorCheck.pointerInside||cursorCheck.clamped.x!==0||cursorCheck.clamped.y!==0)throw new Error(label+" in-game cursor escaped the arena bounds: "+JSON.stringify(cursorCheck));
   const canvas=page.locator("#game canvas");
   if(await canvas.count()!==1)throw new Error(label+" Phaser canvas missing");
   const box=await canvas.boundingBox();
