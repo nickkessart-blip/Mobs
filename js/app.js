@@ -412,6 +412,8 @@ class AscensionApp{
     $("enemyHeroes").innerHTML=enemies.map(h=>'<div class="battle-hero enemy">'+this.heroPortrait(h.heroKey,true)+'<strong>'+esc(h.label)+'</strong><small>'+(h.alive?"HP "+Math.max(0,Math.ceil(h.hp))+" / "+h.maxHp:"Погиб")+'</small><div class="hp-track"><span style="width:'+Math.max(0,Math.min(100,h.hp/h.maxHp*100))+'%"></span></div></div>').join("")||'<p class="note">Вражеские герои повержены.</p>';
     $("waveLabel").textContent="Волна "+scene.wave+"/"+scene.waveLimit;
     $("goldCount").textContent=this.run?.gold??scene.session.gold??0;
+    $("arenaScore").textContent=(scene.playerKills||0)+" : "+(scene.enemyKills||0);
+    const elapsed=Math.max(0,Math.floor(scene.elapsed||0));$("arenaTimer").textContent=String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0");
     $("cursorStatus").textContent=scene.cursorStun>0?"Курсор оглушён: "+scene.cursorStun.toFixed(1)+"с":scene.pointerLocked?"Мышь захвачена · Esc отпустит":scene.cursorTarget?"Цель выбрана · автоатака":"Наведи на врага · автоатака";
     const bossAlive=scene.boss&&scene.boss.alive;
     const towerAlive=scene.enemyTower&&scene.enemyTower.alive;
