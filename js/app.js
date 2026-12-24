@@ -155,7 +155,8 @@ class AscensionApp{
       g.pity=roll.pity;g.guaranteedFeatured=roll.guaranteedFeatured;g.pulls++;
       const pool=C.HEROES.filter(h=>h.rarity===roll.rarity && h.rarity!=="free");
       let hero;
-      if(roll.isFeatured)hero=getHero(featuredKey);
+      const tierFeatured=(getHero(featuredKey)?.rarity===roll.rarity?featuredKey:banner.featuredByRarity?.[roll.rarity])||null;
+      if(roll.isFeatured&&tierFeatured)hero=getHero(tierFeatured);
       if(!hero&&pool.length)hero=getHero(pool[Math.floor(Math.random()*pool.length)].key);
       if(!hero){const fallback=C.HEROES.filter(h=>h.rarity!=="free");hero=getHero(fallback[Math.floor(Math.random()*fallback.length)].key);}
       const duplicate=this.save.owned.includes(hero.key),dust=duplicate?(C.GACHA.dust[hero.rarity]||10):0;
