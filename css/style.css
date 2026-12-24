@@ -41,7 +41,12 @@ h1,h2,h3,p{margin-top:0}h1{font-size:clamp(24px,4vw,48px);letter-spacing:3px;mar
 @media(max-width:760px) and (orientation:landscape){
  .topbar{height:38px;min-height:38px;padding:0 10px}.brand{font-size:11px;gap:5px}.brand-mark{font-size:15px}.brand small{font-size:8px}.resources{gap:9px;font-size:9px}.resource b{font-size:11px}
  .tabs{padding:7px 8px 0;gap:5px}.tab{min-height:34px;padding:6px 12px;font-size:10px}.hub-content{width:calc(100% - 16px);padding:12px;margin-bottom:8px}.hub-hero{grid-template-columns:1fr 1fr;gap:10px}h1{font-size:23px;margin:6px 0}.lead{font-size:10px}.card{padding:9px}
- .arena-top{height:34px;min-height:34px;padding:0 8px;font-size:9px}.arena-top strong{font-size:10px}.battle-side{width:154px;min-width:145px;padding:7px;gap:6px}.battle-hero{padding:5px}.battle-hero strong{font-size:9px}.battle-hero small{font-size:8px}.side-hint{font-size:8px;min-height:30px}.battle-log{font-size:8px;max-height:48px}
+ .arena-top{height:34px;min-height:34px;padding:0 8px;font-size:9px}.arena-top strong{font-size:10px}
+ .battle-side{width:154px;min-width:145px;height:100%;min-height:0;overflow-y:auto;padding:5px 7px;padding-bottom:max(5px,env(safe-area-inset-bottom));gap:4px}
+ .battle-heroes{gap:3px}.battle-hero{padding:3px 4px;display:grid;grid-template-columns:1fr auto;align-items:center}
+ .battle-hero strong{font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.battle-hero small{font-size:7px;margin:0;white-space:nowrap}
+ .battle-hero .hp-track{grid-column:1 / -1;height:3px;margin-top:3px}
+ .side-hint{font-size:7px;line-height:1.2;min-height:18px}.battle-log{font-size:7px;max-height:26px;padding-top:4px}
  .arena-bottom{height:39px;min-height:39px;padding:0 8px}.bottom-actions{gap:4px}.bottom-actions button{min-height:32px;padding:4px 8px;font-size:9px}.cursor-help{font-size:8px}.cursor-glyph{font-size:16px}
  .shop-panel{right:160px;bottom:44px;width:min(400px,calc(100% - 170px));padding:10px;max-height:78%}.shop-item{padding:7px}.shop-item p{font-size:8px;min-height:20px}.shop-item button{min-height:36px}.modal-layer{inset:34px 0 0}
 }
