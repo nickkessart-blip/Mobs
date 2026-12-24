@@ -248,7 +248,7 @@ export class ArenaScene extends Phaser.Scene{
     if(side==="L"){
       if(alive(this.enemyTower))return this.enemyTower;
       if(this.boss&&alive(this.boss))return this.boss;
-      return this.enemyThrone;
+      return null;
     }
     if(alive(this.playerTower))return this.playerTower;
     return this.playerThrone;
@@ -357,7 +357,7 @@ export class ArenaScene extends Phaser.Scene{
     const target=this.units.find(u=>u.id===h.targetId&&alive(u));
     if(!target){
       const objective=this.enemyStructure(h.side);if(!objective)return;
-      if(objective.type==="tower"||objective.type==="boss"){
+      if(objective.type==="tower"){
         const support=this.allies(h.side).filter(u=>["melee","ranged","fortified"].includes(u.type)&&dist(u,objective)<=C.AI.structureWaveRange);
         if(!support.length){const wave=this.allies(h.side).filter(u=>["melee","ranged","fortified"].includes(u.type)).sort((a,b)=>dist(h,a)-dist(h,b))[0];if(wave)this.moveToward(h,wave,dt);return;}
       }
