@@ -8,6 +8,7 @@ import os from "node:os";
 const root=process.cwd();
 const port=4177;
 const origin="http://127.0.0.1:"+port;
+const output=path.join(os.tmpdir(),"ascension-smoke");
 const server=spawn("python3",["-m","http.server",String(port),"--bind","127.0.0.1"],{cwd:root,stdio:"ignore"});
 let browser;
 const errors=[];
@@ -54,7 +55,6 @@ async function testContext(context,label){
   await page.close();
 }
 try{
-  const output=path.join(os.tmpdir(),"ascension-smoke");
   await fs.mkdir(output,{recursive:true});
   await waitServer();
   browser=await chromium.launch({headless:true,args:["--disable-dev-shm-usage"]});
