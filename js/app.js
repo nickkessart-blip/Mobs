@@ -120,7 +120,6 @@ class AscensionApp{
       const btn=event.target.closest("[data-modal-action]");if(btn)this.handleModalAction(btn.dataset.modalAction);
     });
     $("openShop").addEventListener("click",()=>this.toggleShop(true));
-    $("shopQuick").addEventListener("click",()=>this.toggleShop(true));
     $("closeShop").addEventListener("click",()=>this.toggleShop(false));
     $("shopHeroTabs").addEventListener("click",event=>{
       const btn=event.target.closest("[data-hero]");if(!btn)return;

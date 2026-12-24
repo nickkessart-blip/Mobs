@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#10170f">
   <meta name="description" content="ASCENSION — изометрическая pixel-art auto-battler MOBA">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./css/style.css?v=0.3.1">
-  <link rel="stylesheet" href="./css/rework.css?v=0.3.1">
+  <link rel="stylesheet" href="./css/style.css?v=0.3.2">
+  <link rel="stylesheet" href="./css/rework.css?v=0.3.2">
   <title>ASCENSION — Первый престиж</title>
 </head>
 <body>
@@ -52,7 +52,6 @@
           <div class="side-title enemy-side-title">ВРАГИ</div>
           <div id="enemyHeroes" class="battle-heroes enemy-heroes"></div>
           <div class="side-hint" id="battleHint">Наведи курсор или коснись противника — удары пойдут автоматически.</div>
-          <button id="openShop" class="primary-button wide">Магазин предметов</button>
           <div id="battleLog" class="battle-log">Герои действуют автоматически.</div>
         </aside>
       </div>
@@ -60,7 +59,7 @@
         <div class="cursor-help"><span class="cursor-glyph">◎</span><span id="cursorStatus">Курсор готов</span></div>
         <div class="bottom-actions">
           <button id="cursorLockToggle" class="secondary-button">Захватить мышь</button>
-          <button id="shopQuick" class="secondary-button">Предметы</button>
+          <button id="openShop" class="primary-button">Магазин</button>
           <button id="speedToggle" class="secondary-button">Скорость ×1</button>
           <button id="pauseToggle" class="secondary-button">Пауза</button>
         </div>
@@ -77,6 +76,6 @@
     <div class="rotate-symbol">▱ ↻ ▰</div><h2>Поверни устройство</h2><p>ASCENSION удобнее играть горизонтально.</p>
   </div>
   <script src="./vendor/phaser/phaser.min.js?v=3.80.0"></script>
-  <script type="module" src="./js/app.js?v=0.3.1"></script>
+  <script type="module" src="./js/app.js?v=0.3.2"></script>
 </body>
 </html>

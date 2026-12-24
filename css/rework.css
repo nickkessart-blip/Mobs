@@ -240,10 +240,9 @@ button:disabled{opacity:.42;filter:grayscale(.45)}
  .side-hint{display:none}.enemy-side-title{margin-top:2px}.battle-log{display:none}
  #openShop{flex:0 0 44px;margin-top:auto}
  .battle-side .primary-button{min-height:44px;padding:4px 5px;font-size:8px}
- .battle-side #openShop{display:none}
  .arena-bottom{height:46px;min-height:46px;padding:0 6px}
  .bottom-actions{gap:4px;align-items:center}.bottom-actions button{min-height:42px;padding:4px 8px;font-size:9px}
- #shopQuick{display:inline-flex;min-width:76px;justify-content:center;align-items:center;border-color:#d6ad5b;color:#ffdc8c}
+ #openShop{display:inline-flex;min-width:76px;justify-content:center;align-items:center;border-color:#d6ad5b;color:#2e1d0e;background:linear-gradient(180deg,#ffdc7f,#dc8d31);min-height:42px;padding:4px 8px;font-size:9px}
  #cursorLockToggle{display:none}
  #miniMapCanvas{width:130px;height:75px;left:7px;top:7px}
  .map-objective{width:150px;right:7px;top:7px;padding:6px}
@@ -258,3 +257,5 @@ button:disabled{opacity:.42;filter:grayscale(.45)}
 .hero-card.locked{opacity:.72;filter:saturate(.55)}
 .hero-card.locked:hover{opacity:1;filter:saturate(.9)}
 .hero-card .locked-label{color:#d6b77b}
+
+.arena-bottom #openShop{min-height:40px;padding:5px 12px}
